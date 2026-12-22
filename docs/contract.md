@@ -8,6 +8,20 @@ VeriSQL reads one PostgreSQL query and looks for unnecessary work it can remove.
 
 Version 0.1 knows one rule: remove `DISTINCT`, the step that drops duplicate rows, when duplicates are impossible.
 
+## The original query decides what is correct
+
+VeriSQL is an optimizer, not a query checker. It treats the answer to the original query as the right answer and looks for a way to get that same answer with less work.
+
+It does not need to know why someone wrote the query. If they wrote `DISTINCT` and it affects the answer, VeriSQL keeps it. If `DISTINCT` can never affect the answer, removing it is safe whatever they had in mind.
+
+VeriSQL does not:
+
+- fix a query that asks for the wrong thing
+- suggest a different way to find the information
+- warn that a query may not match what its author meant
+
+A query that gives the wrong answer for its author's needs will still give that answer after optimization.
+
 ## Key words
 
 | Word | Meaning |
