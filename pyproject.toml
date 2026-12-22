@@ -1,0 +1,38 @@
+[tool.ruff]
+line-length = 100
+target-version = "py315"
+extend-exclude = ["*.md"]  # code in the docs is illustrative
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F",  # pycodestyle and pyflakes
+    "I",            # import order
+    "N",            # naming
+    "B",            # likely bugs
+    "UP",           # current Python idioms
+    "SIM",          # needless complexity
+    "C90",          # branching per function
+    "PLR0913",      # arguments per function
+    "FBT",          # true/false flag arguments
+    "TID252",       # relative imports, which the import direction test cannot see
+]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.mccabe]
+max-complexity = 5
+
+[tool.ruff.lint.pylint]
+max-args = 3
+
+[tool.mypy]
+strict = true
+python_version = "3.15"
+files = ["src", "tests"]
+mypy_path = "src"
+
+[tool.pytest]
+testpaths = ["tests"]
+pythonpath = ["src"]
+strict = true
