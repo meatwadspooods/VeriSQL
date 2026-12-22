@@ -21,9 +21,9 @@ from result_comparison import compare_results
     ],
 )
 def test_q01_answer_is_unchanged_when_whole_key_is_returned(
-    connection: Connection[TupleRow], holdings: list[Holding]
+    provisioner: Connection[TupleRow], connection: Connection[TupleRow], holdings: list[Holding]
 ) -> None:
-    provision_holdings(connection, *holdings)
+    provision_holdings(provisioner, *holdings)
 
     comparison = compare_results(connection, WHOLE_KEY_WITH_DISTINCT, WHOLE_KEY_WITHOUT_DISTINCT)
 
@@ -31,8 +31,10 @@ def test_q01_answer_is_unchanged_when_whole_key_is_returned(
     assert comparison.is_same_answer
 
 
-def test_q02_row_is_repeated_when_part_of_key_is_missing(connection: Connection[TupleRow]) -> None:
-    provision_holdings(connection, Holding(asset_id=11), Holding(asset_id=12))
+def test_q02_row_is_repeated_when_part_of_key_is_missing(
+    provisioner: Connection[TupleRow], connection: Connection[TupleRow]
+) -> None:
+    provision_holdings(provisioner, Holding(asset_id=11), Holding(asset_id=12))
 
     comparison = compare_results(
         connection,
@@ -48,9 +50,10 @@ def test_q02_row_is_repeated_when_part_of_key_is_missing(connection: Connection[
 
 
 def test_q03_swapped_columns_differ_even_when_values_match(
+    provisioner: Connection[TupleRow],
     connection: Connection[TupleRow],
 ) -> None:
-    provision_holdings(connection, Holding(account_id=7, asset_id=7))
+    provision_holdings(provisioner, Holding(account_id=7, asset_id=7))
 
     comparison = compare_results(
         connection,

@@ -9,8 +9,10 @@ from psycopg.rows import TupleRow
 from result_comparison import compare_results
 
 
-def test_reports_rows_missing_from_candidate(connection: Connection[TupleRow]) -> None:
-    provision_holdings(connection, Holding(asset_id=11), Holding(asset_id=12))
+def test_reports_rows_missing_from_candidate(
+    provisioner: Connection[TupleRow], connection: Connection[TupleRow]
+) -> None:
+    provision_holdings(provisioner, Holding(asset_id=11), Holding(asset_id=12))
 
     comparison = compare_results(
         connection,
@@ -30,9 +32,9 @@ def test_reports_rows_missing_from_candidate(connection: Connection[TupleRow]) -
     ],
 )
 def test_results_with_different_column_types_differ(
-    connection: Connection[TupleRow], candidate: LiteralString
+    provisioner: Connection[TupleRow], connection: Connection[TupleRow], candidate: LiteralString
 ) -> None:
-    provision_holdings(connection, Holding())
+    provision_holdings(provisioner, Holding())
 
     comparison = compare_results(
         connection,

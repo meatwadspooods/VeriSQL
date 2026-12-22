@@ -24,11 +24,12 @@ class Holding:
     units: int = 5
 
 
-def provision_holdings(connection: Connection[TupleRow], *holdings: Holding) -> None:
-    """Create and fill the table, then give up write access for the rest of the test."""
-    connection.execute(HOLDINGS_SCHEMA.read_text())
-    insert_holdings(connection, holdings)
-    connection.execute("SET LOCAL ROLE pg_read_all_data")
+def provision_holdings(provisioner: Connection[TupleRow], *holdings: Holding) -> None:
+    """Replace the table left by an earlier test with a new one holding these rows."""
+    with provisioner.transaction():
+        provisioner.execute("DROP SCHEMA IF EXISTS demo CASCADE")
+        provisioner.execute(HOLDINGS_SCHEMA.read_text())
+        insert_holdings(provisioner, holdings)
 
 
 def insert_holdings(connection: Connection[TupleRow], holdings: Iterable[Holding]) -> None:

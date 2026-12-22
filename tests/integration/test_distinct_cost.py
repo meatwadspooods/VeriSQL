@@ -14,16 +14,19 @@ from psycopg.sql import SQL
 DUPLICATE_REMOVAL_STEPS = frozenset({"Aggregate", "Unique"})
 
 
-def test_distinct_adds_a_duplicate_removal_step(connection: Connection[TupleRow]) -> None:
-    provision_holdings(connection)
+def test_distinct_adds_a_duplicate_removal_step(
+    provisioner: Connection[TupleRow], connection: Connection[TupleRow]
+) -> None:
+    provision_holdings(provisioner)
 
     assert explain_steps(connection, WHOLE_KEY_WITH_DISTINCT) & DUPLICATE_REMOVAL_STEPS
 
 
 def test_query_without_distinct_has_no_duplicate_removal_step(
+    provisioner: Connection[TupleRow],
     connection: Connection[TupleRow],
 ) -> None:
-    provision_holdings(connection)
+    provision_holdings(provisioner)
 
     assert not explain_steps(connection, WHOLE_KEY_WITHOUT_DISTINCT) & DUPLICATE_REMOVAL_STEPS
 

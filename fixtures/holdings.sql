@@ -6,3 +6,6 @@ CREATE TABLE demo.holdings (
     units      integer NOT NULL,
     PRIMARY KEY (account_id, asset_id)
 );
+
+GRANT USAGE ON SCHEMA demo TO verisql_reader;
+GRANT SELECT ON demo.holdings TO verisql_reader;

@@ -1,19 +1,24 @@
-# Disposable server for the integration tests. Its own project name keeps
-# `docker compose down` away from the development server in compose.yaml.
-name: verisql-test
-
+# Disposable server for the integration tests, started by tests/disposable_server.py.
+# Each run has its own project name, which keeps it away from other runs and
+# from the development server in compose.yaml.
 services:
   postgres:
     image: postgres:19.0
 
+    # Ends the server after 15 minutes if a crash kept the test run from stopping it.
+    entrypoint: ["timeout", "15m", "docker-entrypoint.sh"]
+    command: ["postgres"]
+
     environment:
       # No password: the server holds only made-up rows and listens on localhost.
       POSTGRES_HOST_AUTH_METHOD: trust
-      # Tests connect only to this name, so any other server refuses them.
-      POSTGRES_DB: verisql_test
+      POSTGRES_DB: ${VERISQL_TEST_DATABASE:?Run make test instead of starting this server directly}
 
     ports:
-      - "127.0.0.1:5434:5432"
+      - "127.0.0.1::5432"
+
+    volumes:
+      - ./fixtures/reader_role.sql:/docker-entrypoint-initdb.d/reader_role.sql:ro
 
     tmpfs:
       - /var/lib/postgresql
