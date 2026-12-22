@@ -1,14 +1,21 @@
 PYTHON := .venv/bin/python
+TEST_SERVER := docker compose --file compose.test.yaml
 
-.PHONY: bootstrap check
+.PHONY: bootstrap check lint test
 
 bootstrap:
 	python3.15 -m venv .venv
 	$(PYTHON) -m pip install --requirement requirements.txt
 
-check:
+check: lint test
+
+lint:
 	$(PYTHON) -m pip check
 	$(PYTHON) -m ruff format --check .
 	$(PYTHON) -m ruff check .
 	$(PYTHON) -m mypy
-	$(PYTHON) -m pytest
+
+# One shell runs the whole recipe so the server stops even after a failure or Ctrl+C.
+test:
+	@trap '$(TEST_SERVER) down' EXIT; trap 'exit 130' INT TERM; \
+	$(TEST_SERVER) up --detach --wait && $(PYTHON) -m pytest

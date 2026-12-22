@@ -1,0 +1,24 @@
+# Disposable server for the integration tests. Its own project name keeps
+# `docker compose down` away from the development server in compose.yaml.
+name: verisql-test
+
+services:
+  postgres:
+    image: postgres:19.0
+
+    environment:
+      # No password: the server holds only made-up rows and listens on localhost.
+      POSTGRES_HOST_AUTH_METHOD: trust
+
+    ports:
+      - "127.0.0.1:5434:5432"
+
+    tmpfs:
+      - /var/lib/postgresql
+
+    healthcheck:
+      # TCP, because the image's setup phase already answers on the local socket.
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=postgres"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
