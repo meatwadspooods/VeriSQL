@@ -40,8 +40,10 @@ def test_q02_row_is_repeated_when_part_of_key_is_missing(connection: Connection[
     )
 
     assert not comparison.is_same_answer
-    assert comparison.rows_only_in_original == []
-    assert comparison.rows_only_in_candidate == [(7, 5)]
+    assert comparison.original.rows == ((7, 5),)
+    assert comparison.candidate.rows == ((7, 5), (7, 5))
+    assert comparison.rows_only_in_original == ()
+    assert comparison.rows_only_in_candidate == ((7, 5),)
 
 
 def test_q03_swapped_columns_differ_even_when_values_match(

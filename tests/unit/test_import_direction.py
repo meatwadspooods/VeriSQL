@@ -8,23 +8,22 @@ import pytest
 
 PACKAGE_ROOT = Path(__file__).parents[2] / "src" / "verisql"
 
-FORBIDDEN_IMPORTS = {
-    "domain": (
-        "verisql.application",
-        "verisql.adapters",
-        "verisql.cli",
-        "psycopg",
-        "pydantic",
-        "rich",
-        "sqlglot",
-        "typer",
-        "os",
-        "subprocess",
-        "time",
-    ),
-    "application": ("verisql.adapters", "verisql.cli"),
-    "adapters": ("verisql.cli",),
+PURE_STANDARD_LIBRARY = (
+    "abc",
+    "collections",
+    "dataclasses",
+    "enum",
+    "functools",
+    "itertools",
+    "typing",
+)
+
+# The inner layers list what they may import, so anything unlisted is rejected.
+ALLOWED_IMPORTS = {
+    "domain": (*PURE_STANDARD_LIBRARY, "verisql.domain"),
+    "application": (*PURE_STANDARD_LIBRARY, "verisql.domain", "verisql.application"),
 }
+FORBIDDEN_IMPORTS = {"adapters": ("verisql.cli",)}
 
 
 def find_forbidden_imports(layer: str, source: str) -> list[str]:
@@ -40,7 +39,13 @@ def imported_modules(source: str) -> Iterator[str]:
 
 
 def is_forbidden(layer: str, module: str) -> bool:
-    return any(f"{module}.".startswith(f"{package}.") for package in FORBIDDEN_IMPORTS[layer])
+    if layer in ALLOWED_IMPORTS:
+        return not is_within(module, ALLOWED_IMPORTS[layer])
+    return is_within(module, FORBIDDEN_IMPORTS[layer])
+
+
+def is_within(module: str, packages: tuple[str, ...]) -> bool:
+    return any(f"{module}.".startswith(f"{package}.") for package in packages)
 
 
 @pytest.mark.parametrize(
@@ -49,7 +54,11 @@ def is_forbidden(layer: str, module: str) -> bool:
         ("domain", "import psycopg", "psycopg"),
         ("domain", "from sqlglot import exp", "sqlglot.exp"),
         ("domain", "from verisql import adapters", "verisql.adapters"),
+        ("domain", "from datetime import datetime", "datetime.datetime"),
+        ("domain", "import pathlib", "pathlib"),
+        ("domain", "import typing_extensions", "typing_extensions"),
         ("application", "import verisql.adapters.catalog", "verisql.adapters.catalog"),
+        ("application", "import psycopg", "psycopg"),
         ("adapters", "from verisql.cli import main", "verisql.cli.main"),
     ],
 )
@@ -61,7 +70,7 @@ def test_detects_forbidden_import(layer: str, source: str, forbidden_import: str
     ("layer", "source"),
     [
         ("domain", "from dataclasses import dataclass"),
-        ("domain", "import ostrich"),
+        ("domain", "from verisql.domain.schema import Table"),
         ("application", "from verisql.domain import query"),
         ("adapters", "import psycopg"),
     ],
@@ -70,7 +79,7 @@ def test_accepts_allowed_import(layer: str, source: str) -> None:
     assert find_forbidden_imports(layer, source) == []
 
 
-@pytest.mark.parametrize("layer", FORBIDDEN_IMPORTS)
+@pytest.mark.parametrize("layer", [*ALLOWED_IMPORTS, *FORBIDDEN_IMPORTS])
 def test_layer_has_no_forbidden_imports(layer: str) -> None:
     violations = {
         str(path.relative_to(PACKAGE_ROOT)): forbidden_imports

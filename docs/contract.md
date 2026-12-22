@@ -53,6 +53,7 @@ The `holdings` table has the primary key `(account_id, asset_id)` and these two 
 |---|---|
 | The query uses anything outside the supported form below | Unsupported |
 | The table does not meet the requirements below, or its details cannot be confirmed | Unsupported |
+| The query is supported, but it has no `DISTINCT` to remove | No safe rewrite found |
 | The query is supported, but part of the primary key is missing from the returned columns | No safe rewrite found |
 | The candidate is not exactly the original query with `DISTINCT` removed | Rejected |
 | The checker times out, crashes or gives an unreadable answer | Inconclusive |
@@ -70,7 +71,7 @@ FROM schema_name.table_name
 [WHERE column = whole_number]
 ```
 
-Each column is named once, without `*` or renaming. The number is zero or greater and fits PostgreSQL's `integer` type. Row order is not part of the answer, so queries that rely on order are declined.
+Table and column names are lowercase and unquoted. Each column is named once, without `*` or renaming. The number is zero or greater and fits PostgreSQL's `integer` type. Row order is not part of the answer, so queries that rely on order are declined.
 
 ### Supported tables
 

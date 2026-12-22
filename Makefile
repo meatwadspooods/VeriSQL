@@ -1,5 +1,6 @@
 PYTHON := .venv/bin/python
-TEST_SERVER := docker compose --file compose.test.yaml
+# The flag outranks COMPOSE_PROJECT_NAME, which could otherwise point at the development server.
+TEST_SERVER := docker compose --project-name verisql-test --file compose.test.yaml
 
 .PHONY: bootstrap check lint test
 
