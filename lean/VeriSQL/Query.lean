@@ -5,8 +5,10 @@ The one form of query VeriSQL supports, and the answer it gives:
 
     SELECT [DISTINCT] column [, column ...] FROM table [WHERE column = whole_number]
 
-An answer is a list of rows because repeated rows count. Their order does not, so compare two
-answers with `List.Perm`: the same rows, each the same number of times, in any order.
+Two queries give the same answer when both of these match:
+
+* the rows, each the same number of times, in any order (`List.Perm`)
+* the output columns, in the same order (`Query.outputColumns`)
 -/
 
 namespace VeriSQL

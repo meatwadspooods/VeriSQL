@@ -6,7 +6,7 @@ defaultTargets = ["VeriSQL"]
 [leanOptions]
 warningAsError = true
 
-# Builds every file, so a proof that nothing imports is still checked.
+# Builds every file in `VeriSQL/`, so a proof that nothing imports is still checked.
 [[lean_lib]]
 name = "VeriSQL"
 globs = ["VeriSQL.*"]

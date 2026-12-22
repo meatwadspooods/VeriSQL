@@ -43,6 +43,10 @@ example (repeats : Repeats) :
     ((holdingsOfAccount7 repeats).answer threeHoldings).Perm [[7, 11, 5], [7, 12, 5]] := by
   cases repeats <;> decide
 
+example (repeats : Repeats) : (holdingsOfAccount7 repeats).outputColumns holdings =
+    [⟨"account_id", .integer⟩, ⟨"asset_id", .integer⟩, ⟨"units", .integer⟩] := by
+  cases repeats <;> decide
+
 /-! ### Q02: part of the primary key is missing, so `DISTINCT` matters -/
 
 /-- `SELECT [DISTINCT] account_id, units FROM demo.holdings` -/
@@ -57,9 +61,9 @@ example : ((unitsByAccount .keep).answer threeHoldings).Perm [[7, 5], [7, 5], [8
 
 /-! ### Q03: swapped columns are a different answer, even when the values match -/
 
-/-- `SELECT account_id, asset_id FROM demo.holdings` -/
+/-- `SELECT DISTINCT account_id, asset_id FROM demo.holdings` -/
 def accountThenAsset : Query 3 where
-  repeats := .keep
+  repeats := .remove
   columns := [accountId, assetId]
   filter := none
 
@@ -69,12 +73,17 @@ def assetThenAccount : Query 3 where
   columns := [assetId, accountId]
   filter := none
 
-example : accountThenAsset.answer [#v[7, 7, 5]] = assetThenAccount.answer [#v[7, 7, 5]] := by decide
+example : accountThenAsset.answer [#v[7, 7, 5]] = [[7, 7]] := by decide
 
-example : accountThenAsset.outputColumns holdings ≠ assetThenAccount.outputColumns holdings := by
-  decide
+example : assetThenAccount.answer [#v[7, 7, 5]] = [[7, 7]] := by decide
 
 example : accountThenAsset.outputColumns holdings =
     [⟨"account_id", .integer⟩, ⟨"asset_id", .integer⟩] := by decide
+
+example : assetThenAccount.outputColumns holdings =
+    [⟨"asset_id", .integer⟩, ⟨"account_id", .integer⟩] := by decide
+
+/-- Different values show that each one follows its column. -/
+example : assetThenAccount.answer [#v[7, 11, 5]] = [[11, 7]] := by decide
 
 end VeriSQL.HoldingsExamples
