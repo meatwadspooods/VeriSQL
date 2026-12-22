@@ -2,10 +2,12 @@
 What the proofs need to know about a table: its columns, its rows and its primary key.
 
 The model holds only the columns that a query or the primary key uses. A real table may have
-others, of any type. The code that reads the table must leave them out.
+others, of any type. The code that reads the table must leave those out, but never a primary key
+column: the shorter key could look unique when it is not. If the model cannot hold a key column,
+the table must be refused.
 
-Values are whole numbers of any size. A fact proven for all of them also holds for the smaller
-range of PostgreSQL's `integer`.
+There is no `NULL`. Values are whole numbers of any size. A fact proven for all of them also holds
+for the smaller range of PostgreSQL's `integer`.
 -/
 
 namespace VeriSQL
@@ -34,7 +36,10 @@ variable {width : Nat}
 def Row.valuesAt (row : Row width) (positions : List (Fin width)) : List Int :=
   positions.map fun position => row[position]
 
-/-- No two rows share the same primary key values, which is what PostgreSQL enforces. -/
+/-- No two rows share the same primary key values, which is what PostgreSQL enforces.
+
+This describes only tables that have a primary key. With an empty key, all rows would share it, so
+the model would allow at most one row. A real table without a key has no such limit. -/
 def TableSchema.Allows (schema : TableSchema width) (rows : List (Row width)) : Prop :=
   rows.Pairwise fun row other => row.valuesAt schema.primaryKey ≠ other.valuesAt schema.primaryKey
 

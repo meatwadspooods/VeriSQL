@@ -18,8 +18,8 @@ def holdings : TableSchema 3 where
   columns := #v[⟨"account_id", .integer⟩, ⟨"asset_id", .integer⟩, ⟨"units", .integer⟩]
   primaryKey := [accountId, assetId]
 
-/-- Account 7 holds the same number of units twice. Account 8 is there for `WHERE` to drop. -/
-def threeHoldings : List (Row 3) := [#v[7, 11, 5], #v[7, 12, 5], #v[8, 11, 5]]
+/-- Account 7 holds the same number of units twice, with account 8 in between. -/
+def threeHoldings : List (Row 3) := [#v[7, 11, 5], #v[8, 11, 5], #v[7, 12, 5]]
 
 example : holdings.Allows threeHoldings := by decide
 
@@ -37,7 +37,8 @@ example (repeats : Repeats) : (holdingsOfAccount7 repeats).answer [] = [] := by
   cases repeats <;> decide
 
 example (repeats : Repeats) :
-    ((holdingsOfAccount7 repeats).answer [#v[7, 11, 5], #v[8, 11, 5]]).Perm [[7, 11, 5]] := by
+    ((holdingsOfAccount7 repeats).answer [#v[6, 11, 5], #v[7, 11, 5], #v[8, 11, 5]]).Perm
+      [[7, 11, 5]] := by
   cases repeats <;> decide
 
 example (repeats : Repeats) :
@@ -92,6 +93,9 @@ example : assetThenAccount.answer [#v[7, 11, 5]] = [[11, 7]] := by decide
 /-! ### What the rule accepts -/
 
 example : (holdingsOfAccount7 .remove).CanDropDistinct holdings := by decide
+
+/-- Returning only the primary key is enough. -/
+example : accountThenAsset.CanDropDistinct holdings := by decide
 
 /-- The primary key may be returned in any order. -/
 example : Query.CanDropDistinct ⟨.remove, [units, assetId, accountId], none⟩ holdings := by decide

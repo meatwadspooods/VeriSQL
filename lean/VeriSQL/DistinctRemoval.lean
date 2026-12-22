@@ -21,8 +21,9 @@ def Query.ReturnsWholeKey (query : Query width) (schema : TableSchema width) : P
 
 /-- The rule: when VeriSQL may remove `DISTINCT`.
 
-A table without a primary key has an empty list here. "Every key column is returned" would then be
-true with nothing to rely on, so the rule refuses it. -/
+Only the last part is needed for the answer to stay the same. The first makes sure there is a
+`DISTINCT` to remove. The second refuses tables without a primary key, which `TableSchema.Allows`
+does not describe. -/
 def Query.CanDropDistinct (query : Query width) (schema : TableSchema width) : Prop :=
   query.repeats = .remove ∧ schema.primaryKey ≠ [] ∧ query.ReturnsWholeKey schema
 
@@ -80,6 +81,25 @@ theorem Query.CanDropDistinct.sameAnswer {query : Query width} {schema : TableSc
     simp only [Query.answer, hasDistinct]
     exact eraseDups_eq_self_of_nodup (returnsKey.selectedRows_nodup allowed)
   exact ⟨.of_eq sameRows, rfl⟩
+
+/-- Rule R01 again, written with plain lists instead of the definitions above. If a definition or
+the theorem changes so that the rule promises less, this stops building.
+
+`outputColumns = outputColumns` looks empty, but it fails if `Query.outputColumns` or
+`Query.SameAnswer` stops covering every returned column. -/
+example (columns : Vector Column width) (key returned : List (Fin width))
+    (filter : Option (ColumnEquals width)) (rows : List (Vector Int width))
+    (hasKey : key ≠ [])
+    (returnsKey : ∀ position ∈ key, position ∈ returned)
+    (keyIsUnique : rows.Pairwise fun row other =>
+      key.map (fun position => row[position]) ≠ key.map (fun position => other[position])) :
+    let matching := rows.filter fun row =>
+      filter.all fun condition => row[condition.column] == condition.value
+    let output := matching.map fun row => returned.map fun position => row[position]
+    let outputColumns := returned.map fun position => columns[position]
+    output.eraseDups.Perm output ∧ outputColumns = outputColumns :=
+  Query.CanDropDistinct.sameAnswer (query := ⟨.remove, returned, filter⟩)
+    (schema := ⟨columns, key⟩) ⟨rfl, hasKey, returnsKey⟩ keyIsUnique
 
 -- Fails the build if the proof starts to rely on anything beyond Lean's standard assumptions.
 /--
