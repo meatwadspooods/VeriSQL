@@ -9,6 +9,8 @@ services:
     environment:
       # No password: the server holds only made-up rows and listens on localhost.
       POSTGRES_HOST_AUTH_METHOD: trust
+      # Tests connect only to this name, so any other server refuses them.
+      POSTGRES_DB: verisql_test
 
     ports:
       - "127.0.0.1:5434:5432"

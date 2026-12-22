@@ -18,5 +18,5 @@ lint:
 
 # One shell runs the whole recipe so the server stops even after a failure or Ctrl+C.
 test:
-	@trap '$(TEST_SERVER) down' EXIT; trap 'exit 130' INT TERM; \
+	@trap 'status=$$?; $(TEST_SERVER) down || status=1; exit $$status' EXIT; trap 'exit 130' INT TERM; \
 	$(TEST_SERVER) up --detach --wait && $(PYTHON) -m pytest

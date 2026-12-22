@@ -19,11 +19,11 @@ PURE_STANDARD_LIBRARY = (
 )
 
 # The inner layers list what they may import, so anything unlisted is rejected.
-ALLOWED_IMPORTS = {
-    "domain": (*PURE_STANDARD_LIBRARY, "verisql.domain"),
-    "application": (*PURE_STANDARD_LIBRARY, "verisql.domain", "verisql.application"),
-}
-FORBIDDEN_IMPORTS = {"adapters": ("verisql.cli",)}
+ALLOWED_IMPORTS = frozendict(
+    domain=(*PURE_STANDARD_LIBRARY, "verisql.domain"),
+    application=(*PURE_STANDARD_LIBRARY, "verisql.domain", "verisql.application"),
+)
+FORBIDDEN_IMPORTS = frozendict(adapters=("verisql.cli",))
 
 
 def find_forbidden_imports(layer: str, source: str) -> list[str]:

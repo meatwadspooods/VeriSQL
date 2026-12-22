@@ -20,6 +20,10 @@ class QueryResult:
     columns: tuple[ResultColumn, ...]
     rows: tuple[TupleRow, ...]
 
+    @property
+    def column_types(self) -> tuple[int, ...]:
+        return tuple(column.type_oid for column in self.columns)
+
 
 @dataclass(frozen=True)
 class ResultComparison:
@@ -47,9 +51,19 @@ class ResultComparison:
 def compare_results(
     connection: Connection[TupleRow], original: LiteralString, candidate: LiteralString
 ) -> ResultComparison:
+    original_result = fetch_result(connection, original)
+    candidate_result = fetch_result(connection, candidate)
+    if original_result.column_types != candidate_result.column_types:
+        # Rows of different shapes never match, and EXCEPT ALL rejects or converts them.
+        return ResultComparison(
+            original=original_result,
+            candidate=candidate_result,
+            rows_only_in_original=original_result.rows,
+            rows_only_in_candidate=candidate_result.rows,
+        )
     return ResultComparison(
-        original=fetch_result(connection, original),
-        candidate=fetch_result(connection, candidate),
+        original=original_result,
+        candidate=candidate_result,
         rows_only_in_original=subtract_rows(connection, original, candidate),
         rows_only_in_candidate=subtract_rows(connection, candidate, original),
     )

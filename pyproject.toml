@@ -36,3 +36,6 @@ mypy_path = "src"
 testpaths = ["tests"]
 pythonpath = ["src"]
 strict = true
+# Seconds. Database time limits cannot help if the server itself freezes.
+faulthandler_timeout = 60
+faulthandler_exit_on_timeout = true

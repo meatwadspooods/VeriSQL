@@ -6,21 +6,25 @@ A failure after a PostgreSQL upgrade may mean the planner now skips it by itself
 from collections.abc import Iterator
 from typing import Any, LiteralString
 
-from holdings import WHOLE_KEY_WITH_DISTINCT, WHOLE_KEY_WITHOUT_DISTINCT
+from holdings import WHOLE_KEY_WITH_DISTINCT, WHOLE_KEY_WITHOUT_DISTINCT, provision_holdings
 from psycopg import Connection
 from psycopg.rows import TupleRow
 from psycopg.sql import SQL
 
-DUPLICATE_REMOVAL_STEPS = {"Aggregate", "Unique"}
+DUPLICATE_REMOVAL_STEPS = frozenset({"Aggregate", "Unique"})
 
 
 def test_distinct_adds_a_duplicate_removal_step(connection: Connection[TupleRow]) -> None:
+    provision_holdings(connection)
+
     assert explain_steps(connection, WHOLE_KEY_WITH_DISTINCT) & DUPLICATE_REMOVAL_STEPS
 
 
 def test_query_without_distinct_has_no_duplicate_removal_step(
     connection: Connection[TupleRow],
 ) -> None:
+    provision_holdings(connection)
+
     assert not explain_steps(connection, WHOLE_KEY_WITHOUT_DISTINCT) & DUPLICATE_REMOVAL_STEPS
 
 
