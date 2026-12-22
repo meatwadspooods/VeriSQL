@@ -31,6 +31,17 @@ def test_q01_answer_is_unchanged_when_whole_key_is_returned(
     assert comparison.is_same_answer
 
 
+def test_q01_leaves_out_other_accounts(
+    provisioner: Connection[TupleRow], connection: Connection[TupleRow]
+) -> None:
+    insert_holdings(provisioner, Holding(account_id=6), Holding(), Holding(account_id=8))
+
+    comparison = compare_results(connection, WHOLE_KEY_WITH_DISTINCT, WHOLE_KEY_WITHOUT_DISTINCT)
+
+    assert comparison.original.rows == ((7, 11, 5),)
+    assert comparison.is_same_answer
+
+
 def test_q02_row_is_repeated_when_part_of_key_is_missing(
     provisioner: Connection[TupleRow], connection: Connection[TupleRow]
 ) -> None:

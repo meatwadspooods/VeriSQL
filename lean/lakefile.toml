@@ -1,10 +1,12 @@
 name = "VeriSQL"
 version = "0.1.0"
-defaultTargets = ["verisql"]
+defaultTargets = ["VeriSQL"]
 
+# Lean only warns about an unfinished proof (`sorry`). Here it fails the build.
+[leanOptions]
+warningAsError = true
+
+# Builds every file in `VeriSQL/`, so a proof that nothing imports is still checked.
 [[lean_lib]]
 name = "VeriSQL"
-
-[[lean_exe]]
-name = "verisql"
-root = "Main"
+globs = ["VeriSQL.*"]

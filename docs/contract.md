@@ -61,7 +61,7 @@ The `holdings` table has the primary key `(account_id, asset_id)` and these two 
 | PostgreSQL's results disagree with the proof | Quarantined: the rule is switched off until the cause is found |
 | The candidate is proven the same but not measurably faster | Equivalent, with no measured gain |
 
-Having no duplicates in today's data is never enough. Only the primary key guarantees that there can never be any.
+Having no duplicates in today's data is never enough. PostgreSQL must guarantee that there can never be any, and the primary key is the only such guarantee VeriSQL uses.
 
 ### Supported queries
 
@@ -75,7 +75,11 @@ Table and column names are lowercase and unquoted. Each column is named once, wi
 
 ### Supported tables
 
-One ordinary, permanent table whose primary key is enforced, valid and checked immediately. Every column the query uses is a required (`NOT NULL`) `integer`. Views, partitions, inheritance, row-level security policies, generated columns and custom operators are not supported.
+One ordinary, permanent table whose primary key is enforced, valid and checked immediately. The check must never be postponed, so a `DEFERRABLE` key is not supported, even one that starts as `INITIALLY IMMEDIATE`. A key that uses `WITHOUT OVERLAPS` is not supported either.
+
+The key must already be there in the snapshot of the database that the query reads. A transaction that started before the key was added can still see old repeated rows, so a result does not apply to it.
+
+Every column in the query or the primary key is a required (`NOT NULL`) `integer`. A `NOT NULL` rule marked `NOT VALID` is not enough, because older rows may still hold `NULL`. Views, partitions, inheritance, row-level security policies, generated columns and custom operators are not supported.
 
 ## Decisions
 

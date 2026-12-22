@@ -2,7 +2,7 @@
 
 VeriSQL will find unnecessary work in PostgreSQL queries, suggest a simpler query, and use [Lean 4](https://lean-lang.org) to prove that the answer stays the same. If it cannot be sure, it says no.
 
-> **Status: early development.** The optimizer and its proofs do not exist yet. This repository currently holds the rules VeriSQL must follow, tests that show when its first rewrite is safe, and the checks that guard the code.
+> **Status: early development.** The optimizer does not exist yet. The first rule is [proven in Lean](lean/README.md), for a simplified model of SQL. That proof is experimental until someone outside the project reviews it. This repository also holds the rules VeriSQL must follow, tests that show when the first rewrite is safe, and the checks that guard the code.
 
 ## The first rewrite
 
@@ -29,18 +29,19 @@ make check      # runs the code checks and all tests
 
 `make lint` runs only the code checks, and `make test` only the tests. The tests start their own temporary PostgreSQL 19 server and stop it afterwards. The first run also downloads PostgreSQL.
 
-To build the Lean project, install [elan](https://github.com/leanprover/elan), then:
+To check the Lean proof, install [elan](https://github.com/leanprover/elan), then:
 
 ```sh
 cd lean
 lake build
 ```
 
-This only shows that the Lean setup works. It does not prove anything about SQL yet.
+The build fails if the proof is unfinished or an example is wrong. [About the proof](lean/README.md) explains what it covers and what it does not.
 
 ## Read more
 
 - [Contract](docs/contract.md): what VeriSQL must do, and when it must decline
+- [About the proof](lean/README.md): what is proven, and what it relies on
 - [Sample reports](docs/sample-reports.md): what VeriSQL will tell people
 - [Engineering plan](docs/VeriSQL-Plan.md): the full design
 

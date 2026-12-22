@@ -1,3 +1,4 @@
--- This module serves as the root of the `VeriSQL` library.
--- Import modules here that should be built as part of the library.
-import VeriSQL.Basic
+import VeriSQL.DistinctRemoval
+import VeriSQL.HoldingsExamples
+import VeriSQL.Query
+import VeriSQL.Table
