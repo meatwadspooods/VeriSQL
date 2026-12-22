@@ -1,0 +1,10 @@
+name = "VeriSQL"
+version = "0.1.0"
+defaultTargets = ["verisql"]
+
+[[lean_lib]]
+name = "VeriSQL"
+
+[[lean_exe]]
+name = "verisql"
+root = "Main"
