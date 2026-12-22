@@ -1,5 +1,8 @@
 """Checks the comparison itself, so the examples that rely on it can be trusted."""
 
+from typing import LiteralString
+
+import pytest
 from holdings import Holding, provision_holdings
 from psycopg import Connection
 from psycopg.rows import TupleRow
@@ -19,13 +22,22 @@ def test_reports_rows_missing_from_candidate(connection: Connection[TupleRow]) -
     assert comparison.rows_only_in_candidate == ()
 
 
-def test_results_with_different_column_counts_differ(connection: Connection[TupleRow]) -> None:
+@pytest.mark.parametrize(
+    "candidate",
+    [
+        pytest.param("SELECT account_id, units FROM demo.holdings", id="extra column"),
+        pytest.param("SELECT account_id::bigint FROM demo.holdings", id="other type"),
+    ],
+)
+def test_results_with_different_column_types_differ(
+    connection: Connection[TupleRow], candidate: LiteralString
+) -> None:
     provision_holdings(connection, Holding())
 
     comparison = compare_results(
         connection,
-        original="SELECT account_id, asset_id FROM demo.holdings",
-        candidate="SELECT account_id FROM demo.holdings",
+        original="SELECT account_id FROM demo.holdings",
+        candidate=candidate,
     )
 
     assert not comparison.has_same_rows

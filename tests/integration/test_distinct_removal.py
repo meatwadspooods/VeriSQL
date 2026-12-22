@@ -58,5 +58,6 @@ def test_q03_swapped_columns_differ_even_when_values_match(
         candidate="SELECT asset_id, account_id FROM demo.holdings",
     )
 
+    assert comparison.original.rows == comparison.candidate.rows == ((7, 7),)
     assert comparison.has_same_rows
     assert not comparison.is_same_answer
