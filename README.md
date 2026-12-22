@@ -1,2 +1,49 @@
 # VeriSQL
-A formally verified SQL optimization engine using Lean 4 and PostgreSQL.
+
+VeriSQL will find unnecessary work in PostgreSQL queries, suggest a simpler query, and use [Lean 4](https://lean-lang.org) to prove that the answer stays the same. If it cannot be sure, it says no.
+
+> **Status: early development.** The optimizer and its proofs do not exist yet. This repository currently holds the rules VeriSQL must follow, tests that show when its first rewrite is safe, and the checks that guard the code.
+
+## The first rewrite
+
+`DISTINCT` removes repeated rows. When a query reads one table and returns its whole primary key, repeats are impossible, so PostgreSQL looks for them in vain:
+
+```sql
+-- The primary key is (account_id, asset_id).
+SELECT DISTINCT account_id, asset_id, units FROM demo.holdings;  -- DISTINCT can go
+SELECT DISTINCT account_id, units FROM demo.holdings;            -- DISTINCT must stay
+```
+
+VeriSQL only suggests changes. It never edits a query or a live database itself.
+
+## Run the checks
+
+You need Python 3.15, Make, and Docker with Compose. Docker must be running.
+
+```sh
+git clone https://github.com/meatwadspooods/VeriSQL.git
+cd VeriSQL
+make bootstrap  # creates .venv and installs the tools
+make check      # runs the code checks and all tests
+```
+
+`make lint` runs only the code checks, and `make test` only the tests. The tests start their own temporary PostgreSQL 19 server and stop it afterwards. The first run also downloads PostgreSQL.
+
+To build the Lean project, install [elan](https://github.com/leanprover/elan), then:
+
+```sh
+cd lean
+lake build
+```
+
+This only shows that the Lean setup works. It does not prove anything about SQL yet.
+
+## Read more
+
+- [Contract](docs/contract.md): what VeriSQL must do, and when it must decline
+- [Sample reports](docs/sample-reports.md): what VeriSQL will tell people
+- [Engineering plan](docs/VeriSQL-Plan.md): the full design
+
+## License
+
+[MIT](LICENSE)

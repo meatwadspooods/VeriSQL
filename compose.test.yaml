@@ -1,0 +1,32 @@
+# Disposable server for the integration tests, started by tests/disposable_server.py.
+# Each run has its own project name, which keeps it away from other runs and
+# from the development server in compose.yaml.
+services:
+  postgres:
+    image: postgres:19.0
+
+    # Ends the server after 15 minutes if a crash kept the test run from stopping it.
+    # On INT, unlike the default TERM, PostgreSQL does not wait for clients to leave.
+    entrypoint: ["timeout", "--signal=INT", "--kill-after=30s", "15m", "docker-entrypoint.sh"]
+    command: ["postgres"]
+
+    environment:
+      # No password: the server holds only made-up rows and listens on localhost.
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_DB: ${VERISQL_TEST_DATABASE:?Run make test instead of starting this server directly}
+
+    ports:
+      - "127.0.0.1::5432"
+
+    volumes:
+      - ./fixtures/reader_role.sql:/docker-entrypoint-initdb.d/reader_role.sql:ro
+
+    tmpfs:
+      - /var/lib/postgresql
+
+    healthcheck:
+      # TCP, because the image's setup phase already answers on the local socket.
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=postgres"]
+      interval: 1s
+      timeout: 3s
+      retries: 30

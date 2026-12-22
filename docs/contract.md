@@ -1,0 +1,100 @@
+# VeriSQL contract
+
+These are the rules VeriSQL must follow. They summarize the [engineering plan](VeriSQL-Plan.md) for version 0.1. The tool is not built yet, so this page describes what the code must do, not what it does today.
+
+## What VeriSQL does
+
+VeriSQL reads one PostgreSQL query and looks for unnecessary work it can remove. It either suggests a simpler query with evidence, or declines and says why. **A justified refusal is a successful result.**
+
+Version 0.1 knows one rule: remove `DISTINCT`, the step that drops duplicate rows, when duplicates are impossible.
+
+## The original query decides what is correct
+
+VeriSQL is an optimizer, not a query checker. It treats the answer to the original query as the right answer and looks for a way to get that same answer with less work.
+
+It does not need to know why someone wrote the query. If they wrote `DISTINCT` and it affects the answer, VeriSQL keeps it. If `DISTINCT` can never affect the answer, removing it is safe whatever they had in mind.
+
+VeriSQL does not:
+
+- fix a query that asks for the wrong thing
+- suggest a different way to find the information
+- warn that a query may not match what its author meant
+
+A query that gives the wrong answer for its author's needs will still give that answer after optimization.
+
+## Key words
+
+| Word | Meaning |
+|---|---|
+| Primary key | The columns that together identify each row. No two rows share the same values in all of them. |
+| Projection | The columns a query returns. |
+| Duplicate | A returned row that is identical to another returned row. |
+| Same answer | The same column names, order and types, and the same rows, each appearing the same number of times. |
+| Candidate | A suggested query that has not been checked yet. |
+| Checked pair | An original query and a candidate that the Lean checker has accepted. |
+| Recommendation | A checked pair that was also measurably faster. |
+
+## Example
+
+The `holdings` table has the primary key `(account_id, asset_id)` and these two rows:
+
+| account_id | asset_id | units |
+|---|---|---|
+| 7 | 11 | 5 |
+| 7 | 12 | 5 |
+
+**Safe to remove `DISTINCT`:** the query returns `account_id`, `asset_id` and `units`. The whole primary key is there, so no two returned rows can match.
+
+**Not safe:** the query returns only `account_id` and `units`. Both rows become `(7, 5)`. With `DISTINCT` the answer has one row. Without it, the answer has two.
+
+## When VeriSQL must decline
+
+| Situation | What it reports |
+|---|---|
+| The query uses anything outside the supported form below | Unsupported |
+| The table does not meet the requirements below, or its details cannot be confirmed | Unsupported |
+| The query is supported, but it has no `DISTINCT` to remove | No safe rewrite found |
+| The query is supported, but part of the primary key is missing from the returned columns | No safe rewrite found |
+| The candidate is not exactly the original query with `DISTINCT` removed | Rejected |
+| The checker times out, crashes or gives an unreadable answer | Inconclusive |
+| The query, table or tools changed after the check | Stale |
+| PostgreSQL's results disagree with the proof | Quarantined: the rule is switched off until the cause is found |
+| The candidate is proven the same but not measurably faster | Equivalent, with no measured gain |
+
+Having no duplicates in today's data is never enough. Only the primary key guarantees that there can never be any.
+
+### Supported queries
+
+```sql
+SELECT [DISTINCT] column [, column ...]
+FROM schema_name.table_name
+[WHERE column = whole_number]
+```
+
+Table and column names are lowercase and unquoted. Each column is named once, without `*` or renaming. The number is zero or greater and fits PostgreSQL's `integer` type. Row order is not part of the answer, so queries that rely on order are declined.
+
+### Supported tables
+
+One ordinary, permanent table whose primary key is enforced, valid and checked immediately. Every column the query uses is a required (`NOT NULL`) `integer`. Views, partitions, inheritance, row-level security policies, generated columns and custom operators are not supported.
+
+## Decisions
+
+### 1. Duplicate rows count
+
+Two answers are the same only if each row appears the same number of times in both.
+
+**Why:** ignoring repeats would hide the exact mistake in the example above.
+
+### 2. Suggestions are not trusted until checked
+
+A candidate becomes a checked pair only when the Lean checker accepts that exact change. Matching test results, however many, never replace the proof.
+
+We do trust some parts without proving them: PostgreSQL, Lean, and the VeriSQL code that reads queries and table details and runs the checker. A mistake there could produce a wrong result, so that code stays small and is tested against a real PostgreSQL server.
+
+**Why:** the proof covers a simplified model of SQL. Reports must say so and never claim that a live database has been certified.
+
+### 3. People make every change
+
+VeriSQL never edits a live database, changes source code or merges anything. It runs queries only against disposable test data, and only queries it has rebuilt itself from the supported form.
+
+**Why:** the person who owns the system knows things VeriSQL cannot see.

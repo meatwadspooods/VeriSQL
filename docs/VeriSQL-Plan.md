@@ -17,7 +17,7 @@ A backend engineer reviewing a slow query runs VeriSQL against a disposable fixt
 |Decision|Proposed default|Why it matters|
 |---|---|---|
 |Interface|Local CLI and JSON report|Reproduce every result before building a dashboard.|
-|Workload|PostgreSQL 18, one ordinary table|Keep binding and result semantics inspectable.|
+|Workload|PostgreSQL 19.0, one ordinary table|Keep binding and result semantics inspectable.|
 |First rule|Remove DISTINCT when a full primary key survives projection|A small theorem with a clear counterexample.|
 |Proof strategy|Prove the rule once in Lean 4, then check each application|Avoid asking an AI to invent a new proof for each query.|
 |Delivery|An advisory diff with replay evidence|No automatic merge or deployment.|
@@ -633,11 +633,11 @@ Start with a free local evaluation. Explore a paid team edition for shared evide
 
 Robert C. Martin and contributors, Clean Code: A Handbook of Agile Software Craftsmanship, supplied clean-code.pdf. The chapter map uses physical PDF pages. The book informs engineering practice. The product scope, staffing estimates, thresholds and APIs are proposed design decisions.
 
-[PostgreSQL 18 • SELECT and DISTINCT](https://www.postgresql.org/docs/18/sql-select.html)
+[PostgreSQL 19 • SELECT and DISTINCT](https://www.postgresql.org/docs/19/sql-select.html)
 
-[PostgreSQL 18 • Constraints and composite keys](https://www.postgresql.org/docs/18/ddl-constraints.html)
+[PostgreSQL 19 • Constraints and composite keys](https://www.postgresql.org/docs/19/ddl-constraints.html)
 
-[PostgreSQL 18 • Reading execution plans](https://www.postgresql.org/docs/18/using-explain.html)
+[PostgreSQL 19 • Reading execution plans](https://www.postgresql.org/docs/19/using-explain.html)
 
 [Lean Language Reference • Validating a Lean proof](https://lean-lang.org/doc/reference/latest/ValidatingProofs/)
 
