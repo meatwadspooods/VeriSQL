@@ -1,10 +1,11 @@
-import VeriSQL.Query
+import VeriSQL.DistinctRemoval
 
 /-!
-Worked examples Q01 to Q03 on the `demo.holdings` table from `fixtures/holdings.sql`.
+Worked examples on the `demo.holdings` table from `fixtures/holdings.sql`: the queries Q01 to Q03,
+then what the rule for removing `DISTINCT` accepts and refuses.
 
-Lean evaluates each one during the build. `tests/integration/test_distinct_removal.py` runs the
-same three cases on PostgreSQL, with its own rows.
+Lean evaluates each one during the build. `tests/integration/test_distinct_removal.py` runs Q01 to
+Q03 on PostgreSQL, with its own rows.
 -/
 
 namespace VeriSQL.HoldingsExamples
@@ -83,7 +84,45 @@ example : accountThenAsset.outputColumns holdings =
 example : assetThenAccount.outputColumns holdings =
     [⟨"asset_id", .integer⟩, ⟨"account_id", .integer⟩] := by decide
 
+example : ¬ accountThenAsset.SameAnswer assetThenAccount holdings [#v[7, 7, 5]] := by decide
+
 /-- Different values show that each one follows its column. -/
 example : assetThenAccount.answer [#v[7, 11, 5]] = [[11, 7]] := by decide
+
+/-! ### What the rule accepts -/
+
+example : (holdingsOfAccount7 .remove).CanDropDistinct holdings := by decide
+
+/-- The primary key may be returned in any order. -/
+example : Query.CanDropDistinct ⟨.remove, [units, assetId, accountId], none⟩ holdings := by decide
+
+example : (holdingsOfAccount7 .remove).withoutDistinct = holdingsOfAccount7 .keep := by decide
+
+/-! ### What the rule refuses -/
+
+/-- Part of the primary key is missing. -/
+example : ¬ (unitsByAccount .remove).CanDropDistinct holdings := by decide
+
+/-- `SELECT DISTINCT asset_id FROM demo.holdings WHERE account_id = 7` has no repeats, because
+`WHERE` fixes the missing part of the key. The rule does not look at `WHERE`, so it refuses. -/
+example : ¬ Query.CanDropDistinct ⟨.remove, [assetId], some ⟨accountId, 7⟩⟩ holdings := by decide
+
+/-- The table has no primary key. -/
+example : ¬ (holdingsOfAccount7 .remove).CanDropDistinct { holdings with primaryKey := [] } := by
+  decide
+
+/-- There is no `DISTINCT` to remove. -/
+example : ¬ (holdingsOfAccount7 .keep).CanDropDistinct holdings := by decide
+
+/-! ### Why the proof needs both of its conditions -/
+
+/-- Without the whole primary key, removing `DISTINCT` can change the answer. -/
+example : holdings.Allows threeHoldings ∧
+    ¬ (unitsByAccount .remove).SameAnswer (unitsByAccount .keep) holdings threeHoldings := by decide
+
+/-- If the table broke its own primary key, removing `DISTINCT` could change the answer. -/
+example : (holdingsOfAccount7 .remove).CanDropDistinct holdings ∧
+    ¬ (holdingsOfAccount7 .remove).SameAnswer (holdingsOfAccount7 .keep) holdings
+      [#v[7, 11, 5], #v[7, 11, 5]] := by decide
 
 end VeriSQL.HoldingsExamples

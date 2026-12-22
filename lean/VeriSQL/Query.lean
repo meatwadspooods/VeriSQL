@@ -5,10 +5,7 @@ The one form of query VeriSQL supports, and the answer it gives:
 
     SELECT [DISTINCT] column [, column ...] FROM table [WHERE column = whole_number]
 
-Two queries give the same answer when both of these match:
-
-* the rows, each the same number of times, in any order (`List.Perm`)
-* the output columns, in the same order (`Query.outputColumns`)
+An answer is a list of rows because repeated rows count.
 -/
 
 namespace VeriSQL
@@ -55,5 +52,16 @@ def Query.answer (query : Query width) (rows : List (Row width)) : List (List In
 /-- The names and types of the returned columns, in order. They are part of the answer too. -/
 def Query.outputColumns (query : Query width) (schema : TableSchema width) : List Column :=
   query.columns.map fun position => schema.columns[position]
+
+/-- Both queries return the same rows, each the same number of times, in any order, and the same
+output columns in the same order. -/
+def Query.SameAnswer (query other : Query width) (schema : TableSchema width)
+    (rows : List (Row width)) : Prop :=
+  (query.answer rows).Perm (other.answer rows) ∧
+    query.outputColumns schema = other.outputColumns schema
+
+instance (query other : Query width) (schema : TableSchema width) (rows : List (Row width)) :
+    Decidable (query.SameAnswer other schema rows) :=
+  inferInstanceAs (Decidable (_ ∧ _))
 
 end VeriSQL

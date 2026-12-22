@@ -75,7 +75,7 @@ Table and column names are lowercase and unquoted. Each column is named once, wi
 
 ### Supported tables
 
-One ordinary, permanent table whose primary key is enforced, valid and checked immediately. Every column the query uses is a required (`NOT NULL`) `integer`. Views, partitions, inheritance, row-level security policies, generated columns and custom operators are not supported.
+One ordinary, permanent table whose primary key is enforced, valid and checked immediately. The check must never be postponed, so a `DEFERRABLE` key is not supported, even one that starts as `INITIALLY IMMEDIATE`. A key that uses `WITHOUT OVERLAPS` is not supported either. Every column the query uses is a required (`NOT NULL`) `integer`. Views, partitions, inheritance, row-level security policies, generated columns and custom operators are not supported.
 
 ## Decisions
 
