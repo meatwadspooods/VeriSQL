@@ -5,6 +5,7 @@ dependency. Reviews remain the check for that.
 """
 
 import ast
+import symtable
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -41,7 +42,8 @@ FORBIDDEN_BUILTINS = frozendict(
 def find_forbidden_dependencies(layer: str, source: str) -> list[str]:
     tree = ast.parse(source)
     forbidden_imports = [name for name in imported_modules(tree) if is_forbidden(layer, name)]
-    forbidden_builtins = [name for name in used_names(tree) if name in FORBIDDEN_BUILTINS[layer]]
+    names = undefined_names(symtable.symtable(source, layer, "exec"))
+    forbidden_builtins = [name for name in names if name in FORBIDDEN_BUILTINS[layer]]
     return forbidden_imports + forbidden_builtins
 
 
@@ -53,8 +55,13 @@ def imported_modules(tree: ast.Module) -> Iterator[str]:
             yield from (f"{node.module}.{alias.name}" for alias in node.names)
 
 
-def used_names(tree: ast.Module) -> Iterator[str]:
-    return (node.id for node in ast.walk(tree) if isinstance(node, ast.Name))
+def undefined_names(scope: symtable.SymbolTable) -> Iterator[str]:
+    """Yield names a scope uses without defining them, which is how builtins appear."""
+    for symbol in scope.get_symbols():
+        if symbol.is_referenced() and not symbol.is_local() and not symbol.is_free():
+            yield symbol.get_name()
+    for inner_scope in scope.get_children():
+        yield from undefined_names(inner_scope)
 
 
 def is_forbidden(layer: str, module: str) -> bool:
@@ -84,6 +91,7 @@ def is_within(module: str, packages: tuple[str, ...]) -> bool:
         ("application", "exec('import psycopg')", "exec"),
         ("adapters", 'cli = __import__("verisql.cli")', "__import__"),
         ("domain", 'open("rows.txt")', "open"),
+        ("domain", "def load(path): return open(path)", "open"),
     ],
 )
 def test_detects_forbidden_dependency(layer: str, source: str, forbidden_dependency: str) -> None:
@@ -97,6 +105,7 @@ def test_detects_forbidden_dependency(layer: str, source: str, forbidden_depende
         ("domain", "from verisql.domain.schema import Table"),
         ("application", "from verisql.domain import query"),
         ("adapters", "import psycopg"),
+        ("domain", "def measure(input: str) -> int: return len(input)"),
     ],
 )
 def test_accepts_allowed_dependency(layer: str, source: str) -> None:

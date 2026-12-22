@@ -6,7 +6,8 @@ services:
     image: postgres:19.0
 
     # Ends the server after 15 minutes if a crash kept the test run from stopping it.
-    entrypoint: ["timeout", "15m", "docker-entrypoint.sh"]
+    # On INT, unlike the default TERM, PostgreSQL does not wait for clients to leave.
+    entrypoint: ["timeout", "--signal=INT", "--kill-after=30s", "15m", "docker-entrypoint.sh"]
     command: ["postgres"]
 
     environment:

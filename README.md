@@ -6,7 +6,7 @@ VeriSQL will find unnecessary work in PostgreSQL queries, suggest a simpler quer
 
 ## The first rewrite
 
-`DISTINCT` removes repeated rows. When a query returns a table's whole primary key, repeats are impossible, so PostgreSQL looks for them in vain:
+`DISTINCT` removes repeated rows. When a query reads one table and returns its whole primary key, repeats are impossible, so PostgreSQL looks for them in vain:
 
 ```sql
 -- The primary key is (account_id, asset_id).

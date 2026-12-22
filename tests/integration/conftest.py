@@ -2,31 +2,40 @@
 
 import os
 from collections.abc import Iterator
+from pathlib import Path
 
 import psycopg
 import pytest
 from psycopg.rows import TupleRow
 
+HOLDINGS_SCHEMA = Path(__file__).parents[2] / "fixtures" / "holdings.sql"
+
 
 @pytest.fixture
 def provisioner() -> Iterator[psycopg.Connection[TupleRow]]:
-    """Log in as the owner, only to prepare tables."""
+    """Log in as the owner, only to prepare the empty holdings table and its rows."""
     with connect_as("postgres") as connection:
         connection.autocommit = True
+        # Fails if the schema exists, so the cleanup below only removes what this created.
+        connection.execute(HOLDINGS_SCHEMA.read_text())
         yield connection
+        connection.execute("DROP SCHEMA demo CASCADE")
 
 
 @pytest.fixture
-def connection() -> Iterator[psycopg.Connection[TupleRow]]:
+def connection(
+    provisioner: psycopg.Connection[TupleRow],
+) -> Iterator[psycopg.Connection[TupleRow]]:
     """Log in as a user that can only read, to run the queries under test."""
     with connect_as("verisql_reader") as connection:
         connection.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ
+        connection.read_only = True
         yield connection
         connection.rollback()
 
 
 def connect_as(user: str) -> psycopg.Connection[TupleRow]:
-    if "VERISQL_TEST_DATABASE" not in os.environ:
+    if not os.environ.get("VERISQL_TEST_DATABASE", "").startswith("verisql_test_"):
         pytest.fail("Run these tests with `make test`, which starts their server.")
     return psycopg.connect(
         host="127.0.0.1",

@@ -3,7 +3,7 @@
 from typing import LiteralString
 
 import pytest
-from holdings import Holding, provision_holdings
+from holdings import Holding, insert_holdings
 from psycopg import Connection
 from psycopg.rows import TupleRow
 from result_comparison import compare_results
@@ -12,7 +12,7 @@ from result_comparison import compare_results
 def test_reports_rows_missing_from_candidate(
     provisioner: Connection[TupleRow], connection: Connection[TupleRow]
 ) -> None:
-    provision_holdings(provisioner, Holding(asset_id=11), Holding(asset_id=12))
+    insert_holdings(provisioner, Holding(asset_id=11), Holding(asset_id=12))
 
     comparison = compare_results(
         connection,
@@ -34,7 +34,7 @@ def test_reports_rows_missing_from_candidate(
 def test_results_with_different_column_types_differ(
     provisioner: Connection[TupleRow], connection: Connection[TupleRow], candidate: LiteralString
 ) -> None:
-    provision_holdings(provisioner, Holding())
+    insert_holdings(provisioner, Holding())
 
     comparison = compare_results(
         connection,

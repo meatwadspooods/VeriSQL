@@ -57,6 +57,8 @@ Both samples use the table `demo.holdings`, whose primary key is `(account_id, a
 >
 > **This relies on:** the primary key staying in place. If the table changes, this report no longer applies.
 >
-> **What to do next:** keep your original query until a report says the change was checked and measured.
+> **What a proof would cover:** a simplified model of SQL, not PostgreSQL itself.
+>
+> **What to do next:** keep your original query unless a later report recommends the change. VeriSQL recommends one only after it is proven to give the same answer and measured to be faster.
 >
 > VeriSQL has not changed your query or your database.

@@ -17,9 +17,11 @@ START_SECONDS = 300.0  # the first run also downloads PostgreSQL
 STOP_SECONDS = 60.0
 TEST_SECONDS = 600.0
 
+STOP_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+
 
 def main() -> int:
-    for signal_number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+    for signal_number in STOP_SIGNALS:
         signal.signal(signal_number, exit_on_signal)
     try:
         with running_server() as environment:
@@ -39,7 +41,7 @@ def running_server() -> Iterator[Mapping[str, str]]:
     """Yield the environment variables that lead tests to a new server."""
     # Tests connect to a database with this random name, so no other server can accept them.
     name = f"verisql_test_{uuid4().hex}"
-    environment = {**os.environ, "VERISQL_TEST_DATABASE": name}
+    environment = {**environment_without_postgres(), "VERISQL_TEST_DATABASE": name}
     compose = ("docker", "compose", "--project-name", name, "--file", str(COMPOSE_FILE))
     try:
         subprocess.run(
@@ -50,7 +52,24 @@ def running_server() -> Iterator[Mapping[str, str]]:
         )
         yield {**environment, "VERISQL_TEST_PORT": find_port(compose, environment)}
     finally:
-        subprocess.run([*compose, "down"], env=environment, timeout=STOP_SECONDS, check=True)
+        with ignored_signals():
+            subprocess.run([*compose, "down"], env=environment, timeout=STOP_SECONDS, check=True)
+
+
+def environment_without_postgres() -> dict[str, str]:
+    # Settings such as PGSSLMODE are meant for the user's own servers.
+    return {name: value for name, value in os.environ.items() if not name.startswith("PG")}
+
+
+@contextmanager
+def ignored_signals() -> Iterator[None]:
+    """Let a time-limited step finish even if the user presses Ctrl+C again."""
+    handlers = {number: signal.signal(number, signal.SIG_IGN) for number in STOP_SIGNALS}
+    try:
+        yield
+    finally:
+        for number, handler in handlers.items():
+            signal.signal(number, handler)
 
 
 def find_port(compose: tuple[str, ...], environment: Mapping[str, str]) -> str:
