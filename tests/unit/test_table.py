@@ -1,36 +1,13 @@
 """Checks which tables VeriSQL can reason about, without a database."""
 
 from dataclasses import replace
+from typing import Any
 
 import pytest
+from table_facts import ACCOUNT, ASSET, HOLDINGS, KEY, UNITS
 
-from verisql.domain.query import TableName
 from verisql.domain.refusal import Reason, Unsupported
-from verisql.domain.table import ColumnFacts, PrimaryKeyFacts, TableFacts, find_table_refusal
-
-ACCOUNT = ColumnFacts(
-    "account_id", is_integer=True, is_required=True, is_generated=False, works_unquoted=True
-)
-UNITS = replace(ACCOUNT, name="units")
-KEY = PrimaryKeyFacts(
-    ("account_id",),
-    is_enforced=True,
-    is_valid=True,
-    can_be_postponed=False,
-    uses_periods=False,
-)
-HOLDINGS = TableFacts(
-    TableName("demo", "holdings"),
-    is_ordinary=True,
-    is_permanent=True,
-    uses_standard_storage=True,
-    has_parent=False,
-    has_children=False,
-    has_row_security=False,
-    works_unquoted=True,
-    columns=(ACCOUNT, UNITS),
-    primary_key=KEY,
-)
+from verisql.domain.table import TableFacts, find_table_refusal
 
 
 def test_accepts_ordinary_table_with_primary_key() -> None:
@@ -62,6 +39,20 @@ def test_refuses_table_that_could_repeat_or_hide_rows(table: TableFacts, reason:
 
 
 def test_names_the_generated_column() -> None:
-    table = replace(HOLDINGS, columns=(ACCOUNT, replace(UNITS, is_generated=True)))
+    table = replace(HOLDINGS, columns=(ACCOUNT, ASSET, replace(UNITS, is_generated=True)))
 
     assert find_table_refusal(table) == Unsupported(Reason.COLUMN_IS_GENERATED, "units")
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        ({"is_integer": False}, Reason.COLUMN_NOT_INTEGER),
+        ({"is_required": False}, Reason.COLUMN_CAN_BE_NULL),
+        ({"works_unquoted": False}, Reason.NAME_NEEDS_QUOTES),
+    ],
+)
+def test_names_the_unsupported_key_column(change: dict[str, Any], reason: Reason) -> None:
+    table = replace(HOLDINGS, columns=(ACCOUNT, replace(ASSET, **change), UNITS))
+
+    assert find_table_refusal(table) == Unsupported(reason, "asset_id")

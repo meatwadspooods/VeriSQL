@@ -11,18 +11,18 @@ from dataclasses import dataclass
 from verisql.domain.query import (
     LARGEST_INTEGER,
     LONGEST_NAME,
+    LONGEST_TEXT,
     ColumnEquals,
     Query,
+    QueryTooLongError,
     Repeats,
     TableName,
     is_plain_name,
 )
 from verisql.domain.refusal import Reason, Unsupported
 
-LONGEST_TEXT = 64 * 1024  # characters
-
 # A word, a number or any other single character. Only these four characters separate tokens:
-# PostgreSQL reads others, such as a non-breaking space, as part of a name.
+# PostgreSQL reads some others, such as a non-breaking space, as part of a name.
 TOKEN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*|[0-9]+|[^ \t\r\n]")
 NUMBER = re.compile(r"0|[1-9][0-9]*")
 END = ""
@@ -32,12 +32,11 @@ def read_query(text: str) -> Query | Unsupported:
     if len(text) > LONGEST_TEXT:
         return Unsupported(Reason.TEXT_TOO_LONG, LONGEST_TEXT + 1)
     try:
-        query = _SqlReader(text).read_query()
+        return _SqlReader(text).read_query()
     except _RefusedTokenError as refused:
         return Unsupported(refused.reason, refused.token.position)
-    if len(query.to_sql()) > LONGEST_TEXT:  # VeriSQL must be able to read what it writes
+    except QueryTooLongError:  # rewriting adds a space after every comma
         return Unsupported(Reason.TEXT_TOO_LONG, len(text) + 1)
-    return query
 
 
 @dataclass(frozen=True)

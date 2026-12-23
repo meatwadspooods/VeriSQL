@@ -10,6 +10,11 @@ from enum import Enum
 KEYWORDS = frozenset({"select", "distinct", "from", "where"})
 LONGEST_NAME = 63  # PostgreSQL silently shortens longer names, which could match another table
 LARGEST_INTEGER = 2_147_483_647
+LONGEST_TEXT = 64 * 1024  # characters
+
+
+class QueryTooLongError(ValueError):
+    """VeriSQL could not read back the SQL it would write for this query."""
 
 
 class Repeats(Enum):
@@ -63,6 +68,8 @@ class Query:
             raise ValueError("A query must return at least one column.")
         if len(set(self.columns)) < len(self.columns):
             raise ValueError("A query cannot return a column twice.")
+        if len(self.to_sql()) > LONGEST_TEXT:
+            raise QueryTooLongError(f"The query is too long: over {LONGEST_TEXT} characters.")
 
     def _require_types(self) -> None:
         require_type("repeats", self.repeats, Repeats)
@@ -79,7 +86,7 @@ class Query:
 
 
 def require_type(part: str, value: object, expected: type) -> None:
-    if not isinstance(value, expected):
+    if type(value) is not expected:  # a subclass could be written into SQL as something else
         raise ValueError(f"The {part} must be a {expected.__name__}.")
 
 

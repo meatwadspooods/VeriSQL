@@ -4,10 +4,11 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from verisql.adapters.sql_reader import LONGEST_TEXT, read_query
+from verisql.adapters.sql_reader import read_query
 from verisql.domain.query import (
     KEYWORDS,
     LARGEST_INTEGER,
+    LONGEST_TEXT,
     ColumnEquals,
     Query,
     Repeats,
@@ -39,6 +40,10 @@ repeatable = settings(derandomize=True, deadline=None)
         (
             "SELECT a FROM demo.t WHERE a = 2147483647",
             Query(Repeats.KEEP, ("a",), TableName("demo", "t"), ColumnEquals("a", 2_147_483_647)),
+        ),
+        (
+            "SELECT distinct_id FROM demo.t",
+            Query(Repeats.KEEP, ("distinct_id",), TableName("demo", "t")),
         ),
         ("SELECT _1 FROM a.a", Query(Repeats.KEEP, ("_1",), TableName("a", "a"))),
     ],
@@ -133,6 +138,7 @@ def test_refuses_text_outside_the_supported_form(text: str, position: int) -> No
         (f"SELECT {LONG_NAME} FROM demo.t", Reason.NAME_TOO_LONG, 8),
         (f"SELECT a FROM demo.{LONG_NAME}", Reason.NAME_TOO_LONG, 20),
         ("SELECT a, b, a FROM demo.t", Reason.COLUMN_RETURNED_TWICE, 14),
+        ("SELECT a, b, b FROM demo.t", Reason.COLUMN_RETURNED_TWICE, 14),
         ("SELECT a FROM demo.t WHERE a = 2147483648", Reason.NUMBER_TOO_LARGE, 32),
         # Python refuses to convert a number this long.
         (f"SELECT a FROM demo.t WHERE a = {'9' * 5000}", Reason.NUMBER_TOO_LARGE, 32),
@@ -161,11 +167,12 @@ def test_accepts_longest_text_and_refuses_longer() -> None:
 
 def test_refuses_query_that_is_too_long_once_rewritten() -> None:
     # Rewriting adds a space after every comma.
-    columns = ",".join(f"c{number:062}" for number in range(1023))
-    text = f"SELECT {columns} FROM demo.t"
+    columns = ",".join(f"c{number:062}" for number in range(1007))
+    longest = f"SELECT {columns},{'a' * 62} FROM demo.t"
+    longer = f"SELECT {columns},{'a' * 63} FROM demo.t"
 
-    assert len(text) <= LONGEST_TEXT
-    assert read_query(text) == Unsupported(Reason.TEXT_TOO_LONG, len(text) + 1)
+    assert isinstance(read_query(longest), Query)
+    assert read_query(longer) == Unsupported(Reason.TEXT_TOO_LONG, len(longer) + 1)
 
 
 names = st.from_regex(r"[a-z_][a-z0-9_]{0,62}", fullmatch=True).filter(
@@ -204,8 +211,17 @@ fragments = st.sampled_from(
 )
 
 
+@st.composite
+def edited_queries(draw: st.DrawFn) -> str:
+    """Replace up to two words of a valid query, so that some results are still valid."""
+    words = EVERY_PART.to_sql().replace(",", " ,").replace(".", " . ").split() + [";"]
+    start = draw(st.integers(0, len(words)))
+    end = draw(st.integers(start, min(start + 2, len(words))))
+    return " ".join(words[:start] + draw(st.lists(fragments, max_size=2)) + words[end:])
+
+
 @repeatable
-@given(st.text() | st.lists(fragments).map("".join))
+@given(st.text() | edited_queries())
 def test_any_text_gets_an_answer(text: str) -> None:
     result = read_query(text)
 

@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from verisql.domain.query import ColumnEquals, Query, Repeats, TableName
+from verisql.domain.query import LONGEST_TEXT, ColumnEquals, Query, Repeats, TableName
 
 HOLDINGS = TableName("demo", "holdings")
 
@@ -101,6 +101,16 @@ def test_rejects_value_that_is_not_a_supported_integer(value: int) -> None:
         ColumnEquals("units", value)
 
 
+class OtherTable(TableName):
+    def to_sql(self) -> str:
+        return "demo.other"
+
+
+class OtherFilter(ColumnEquals):
+    def to_sql(self) -> str:
+        return "units = 8"
+
+
 def test_rejects_query_without_columns() -> None:
     with pytest.raises(ValueError, match="at least one column"):
         Query(Repeats.KEEP, (), HOLDINGS)
@@ -118,6 +128,8 @@ def test_rejects_column_returned_twice() -> None:
         pytest.param("columns", ["units"], id="columns that can change later"),
         pytest.param("columns", "units", id="columns as text"),
         pytest.param("table", "demo.holdings", id="table as text"),
+        pytest.param("table", OtherTable("demo", "holdings"), id="table written differently"),
+        pytest.param("filter", OtherFilter("units", 7), id="filter written differently"),
         pytest.param("filter", {}, id="empty filter"),
         pytest.param("filter", {"column": "units", "value": 7}, id="filter as a dictionary"),
     ],
@@ -127,3 +139,12 @@ def test_rejects_part_of_the_wrong_type(field: str, value: object) -> None:
 
     with pytest.raises(ValueError, match=f"{field} must be"):
         Query(**{**parts, field: value})
+
+
+def test_rejects_query_that_verisql_could_not_read_back() -> None:
+    columns = tuple(f"c{number:062}" for number in range(1007))
+    longest = Query(Repeats.KEEP, (*columns, "a" * 62), TableName("demo", "t"))
+
+    assert len(longest.to_sql()) == LONGEST_TEXT
+    with pytest.raises(ValueError, match="too long"):
+        Query(Repeats.KEEP, (*columns, "a" * 63), TableName("demo", "t"))

@@ -9,9 +9,9 @@ from psycopg.rows import TupleRow
 from psycopg.sql import SQL, Identifier
 from result_comparison import compare_results, fetch_result
 
-from verisql.adapters.postgres_catalog import read_table
+from verisql.adapters.postgres_catalog import read_table_facts
 from verisql.adapters.sql_reader import read_query
-from verisql.domain.binding import BoundQuery, BoundTable, PositionEquals, bind_query
+from verisql.domain.binding import BoundColumnEquals, BoundQuery, BoundTable, bind_query
 from verisql.domain.query import Query, Repeats, TableName
 from verisql.domain.refusal import Reason, Unsupported
 from verisql.domain.table import TableFacts
@@ -66,7 +66,7 @@ def test_binds_real_columns_to_the_right_positions(
         BoundTable(TableName("demo", "example"), ("b", "extra", "a"), primary_key=(2, 0)),
         Repeats.REMOVE,
         columns=(1, 0),
-        filter=PositionEquals(2, 7),
+        filter=BoundColumnEquals(2, 7),
     )
 
 
@@ -83,7 +83,7 @@ def test_every_special_word_is_refused_or_names_its_column(
     )
     provisioner.execute("INSERT INTO demo.example (id) VALUES (0)")
 
-    table = read_table(provisioner, TableName("demo", "example"))
+    table = read_table_facts(provisioner, TableName("demo", "example"))
     assert isinstance(table, TableFacts)
     accepted = {
         word: fetch_result(provisioner, query.to_sql()).rows
@@ -158,5 +158,5 @@ def bind_text(connection: Connection[TupleRow], text: str) -> BoundQuery | Unsup
 def bind_query_to_its_table(
     connection: Connection[TupleRow], query: Query
 ) -> BoundQuery | Unsupported:
-    table = read_table(connection, query.table)
+    table = read_table_facts(connection, query.table)
     return table if isinstance(table, Unsupported) else bind_query(query, table)
