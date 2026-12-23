@@ -2,7 +2,7 @@
 
 VeriSQL will find unnecessary work in PostgreSQL queries, suggest a simpler query, and use [Lean 4](https://lean-lang.org) to prove that the answer stays the same. If it cannot be sure, it says no.
 
-> **Status: early development.** The optimizer does not exist yet. The first rule is [proven in Lean](lean/README.md), for a simplified model of SQL. That proof is experimental until someone outside the project reviews it. This repository also holds the rules VeriSQL must follow, tests that show when the first rewrite is safe, and the checks that guard the code.
+> **Status: early development.** VeriSQL can read a simple query and its table, or refuse them with a reason, but it does not suggest anything yet and there is no command to run. The first rule is [proven in Lean](lean/README.md), for a simplified model of SQL. That proof is experimental until someone outside the project reviews it. This repository also holds the rules VeriSQL must follow, tests that show when the first rewrite is safe, and the checks that guard the code.
 
 ## The first rewrite
 

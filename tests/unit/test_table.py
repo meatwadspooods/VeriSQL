@@ -46,6 +46,7 @@ def test_accepts_ordinary_table_with_primary_key() -> None:
         (replace(HOLDINGS, has_parent=True), Reason.HAS_RELATED_TABLES),
         (replace(HOLDINGS, has_children=True), Reason.HAS_RELATED_TABLES),
         (replace(HOLDINGS, has_row_security=True), Reason.HAS_ROW_SECURITY),
+        (replace(HOLDINGS, works_unquoted=False), Reason.NAME_NEEDS_QUOTES),
         (replace(HOLDINGS, primary_key=None), Reason.NO_PRIMARY_KEY),
         (replace(HOLDINGS, primary_key=replace(KEY, is_enforced=False)), Reason.KEY_NOT_CHECKED),
         (replace(HOLDINGS, primary_key=replace(KEY, is_valid=False)), Reason.KEY_NOT_CHECKED),

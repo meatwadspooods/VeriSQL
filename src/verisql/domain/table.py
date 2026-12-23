@@ -55,6 +55,8 @@ def find_table_refusal(table: TableFacts) -> Unsupported | None:
 
 
 def find_table_problem(table: TableFacts) -> Reason | None:
+    if not table.works_unquoted:
+        return Reason.NAME_NEEDS_QUOTES
     if not (table.is_ordinary and table.is_permanent and table.uses_standard_storage):
         return Reason.NOT_AN_ORDINARY_TABLE
     if table.has_parent or table.has_children:

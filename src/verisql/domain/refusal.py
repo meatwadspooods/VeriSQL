@@ -12,7 +12,8 @@ class Reason(Enum):
     COLUMN_RETURNED_TWICE = "The query already returns this column."
     NUMBER_TOO_LARGE = "The number does not fit PostgreSQL's integer type."
 
-    # Problems with the table.
+    # Problems with the table or its columns.
+    NAME_NEEDS_QUOTES = "PostgreSQL only understands this name in quotes."
     TABLE_NOT_FOUND = "PostgreSQL has no table with this name."
     NOT_AN_ORDINARY_TABLE = "Only ordinary, permanent tables are supported."
     HAS_RELATED_TABLES = "The table has a parent or child table, which its key does not cover."
@@ -22,6 +23,9 @@ class Reason(Enum):
     KEY_NOT_CHECKED = "PostgreSQL has not checked the primary key for every row."
     KEY_CAN_BE_POSTPONED = "A transaction can postpone the check of the primary key."
     KEY_USES_PERIODS = "The primary key uses WITHOUT OVERLAPS, which works differently."
+    COLUMN_NOT_FOUND = "The table has no column with this name."
+    COLUMN_NOT_INTEGER = "Only columns of type integer are supported."
+    COLUMN_CAN_BE_NULL = "PostgreSQL does not guarantee that this column always has a value."
 
 
 @dataclass(frozen=True)
