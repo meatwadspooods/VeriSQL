@@ -71,13 +71,13 @@ FROM schema_name.table_name
 [WHERE column = whole_number]
 ```
 
-Table and column names are lowercase, unquoted and at most 63 characters long, because PostgreSQL shortens longer ones. Names that PostgreSQL itself would put in quotes are declined, even where they would work without. Some of them mean something else: `SELECT user` returns the login name, not a column. No column is returned twice, and `*` and renaming are not supported. A returned column can be used again in `WHERE`.
+Table and column names are lowercase, unquoted and at most 63 characters long, because PostgreSQL shortens longer ones. Names that PostgreSQL itself would put in quotes are declined, even where they would work without. Some of them mean something else: `SELECT user` returns the current database user, not a column. No column is returned twice, and `*` and renaming are not supported. A returned column can be used again in `WHERE`.
 
 The number is zero or greater, has no extra zeros in front and fits PostgreSQL's `integer` type.
 
 Keywords can be in any case. Words are separated by spaces, tabs or line breaks, and one `;` may end the query. Comments are declined, because they can carry instructions for the planner. The text can be at most 65,536 characters long, also after VeriSQL rewrites it.
 
-**Row order is not part of the answer.** VeriSQL sees only the query, not the program that uses it. If that program relies on the order in which rows arrive, a suggestion does not apply. The person who uses the suggestion must confirm this, and every report says so.
+**Row order is not part of the answer.** VeriSQL sees only the query, not the program that uses it. If that program relies on the order in which rows arrive, a suggestion does not apply. The person who uses the suggestion must confirm this, and every report that suggests a change says so.
 
 ### Supported tables
 
