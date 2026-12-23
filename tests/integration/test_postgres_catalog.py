@@ -35,6 +35,11 @@ MARK_KEY_WITHOUT_ITS_SECOND_COLUMN = """
     CREATE TABLE demo.example (id integer, part integer, PRIMARY KEY (id, part));
     UPDATE pg_constraint SET conkey = '{1}' WHERE conname = 'example_pkey';
 """
+USE_THE_KEY_OF_ANOTHER_TABLE = """
+    CREATE TABLE demo.example (id integer NOT NULL);
+    CREATE TABLE demo.source (id integer, part integer, PRIMARY KEY (id, part));
+    UPDATE pg_constraint SET conrelid = 'demo.example'::regclass WHERE conname = 'source_pkey';
+"""
 MARK_KEY_INDEX_AS_NOT_VALID = """
     CREATE TABLE demo.example (id integer PRIMARY KEY);
     CREATE UNIQUE INDEX another_index ON demo.example (id);
@@ -168,12 +173,12 @@ def test_notices_column_that_could_hold_null(
 def test_notices_table_name_that_needs_quotes(
     provisioner: Connection[TupleRow], name: TableName
 ) -> None:
-    with undone_by(provisioner, 'DROP SCHEMA "user" CASCADE'):
-        provisioner.execute("""
-            CREATE SCHEMA "user";
-            CREATE TABLE "user".example (id integer PRIMARY KEY);
-            CREATE TABLE demo."user" (id integer PRIMARY KEY);
-        """)
+    create = """
+        CREATE SCHEMA "user";
+        CREATE TABLE "user".example (id integer PRIMARY KEY);
+        CREATE TABLE demo."user" (id integer PRIMARY KEY);
+    """
+    with set_up(provisioner, create, 'DROP SCHEMA "user" CASCADE'):
         facts = read_table_facts(provisioner, name)
 
     assert isinstance(facts, TableFacts)
@@ -181,13 +186,12 @@ def test_notices_table_name_that_needs_quotes(
 
 
 def test_tells_apart_tables_with_the_same_name(provisioner: Connection[TupleRow]) -> None:
-    with undone_by(provisioner, "DROP SCHEMA other CASCADE"):
-        provisioner.execute("""
-            CREATE SCHEMA other;
-            CREATE TABLE other.example (id integer PRIMARY KEY);
-            CREATE TABLE demo.example (id integer NOT NULL);
-        """)
-
+    create = """
+        CREATE SCHEMA other;
+        CREATE TABLE other.example (id integer PRIMARY KEY);
+        CREATE TABLE demo.example (id integer NOT NULL);
+    """
+    with set_up(provisioner, create, "DROP SCHEMA other CASCADE"):
         assert refusal_of(provisioner, TableName("other", "example")) is None
         assert refusal_of(provisioner, EXAMPLE) == Unsupported(
             Reason.NO_PRIMARY_KEY, "demo.example"
@@ -289,6 +293,9 @@ def test_accepts_table_despite_other_tables(provisioner: Connection[TupleRow]) -
         pytest.param(
             MARK_KEY_WITHOUT_ITS_SECOND_COLUMN, Reason.KEY_NOT_CHECKED, id="key unlike its index"
         ),
+        pytest.param(
+            USE_THE_KEY_OF_ANOTHER_TABLE, Reason.KEY_NOT_CHECKED, id="key of another table"
+        ),
         pytest.param(MARK_KEY_INDEX_AS_NOT_VALID, Reason.KEY_NOT_CHECKED, id="key index not valid"),
     ],
 )
@@ -314,11 +321,11 @@ def test_refuses_table_with_generated_column(
 
 def test_refuses_table_with_custom_storage(provisioner: Connection[TupleRow]) -> None:
     # Storage methods belong to no schema, so the usual cleanup would leave this one behind.
-    with undone_by(provisioner, "DROP ACCESS METHOD custom CASCADE"):
-        provisioner.execute("""
-            CREATE ACCESS METHOD custom TYPE TABLE HANDLER heap_tableam_handler;
-            CREATE TABLE demo.example (id integer PRIMARY KEY) USING custom;
-        """)
+    create = """
+        CREATE ACCESS METHOD custom TYPE TABLE HANDLER heap_tableam_handler;
+        CREATE TABLE demo.example (id integer PRIMARY KEY) USING custom;
+    """
+    with set_up(provisioner, create, "DROP ACCESS METHOD custom CASCADE"):
         refusal = refusal_of(provisioner, EXAMPLE)
 
     assert refusal == Unsupported(Reason.NOT_AN_ORDINARY_TABLE, "demo.example")
@@ -416,13 +423,13 @@ def test_reports_lost_connection_with_its_cause(
         read_table_facts(connection, HOLDINGS)
 
 
-def test_reports_name_that_cannot_be_decoded(provisioner: Connection[TupleRow]) -> None:
-    provisioner.execute("""
+def test_reports_names_that_cannot_be_decoded(provisioner: Connection[TupleRow]) -> None:
+    create = """
         CREATE DATABASE verisql_test_bytes TEMPLATE template0
             ENCODING 'SQL_ASCII' LC_COLLATE 'C' LC_CTYPE 'C'
-    """)
+    """
     with (
-        undone_by(provisioner, "DROP DATABASE verisql_test_bytes"),
+        set_up(provisioner, create, "DROP DATABASE verisql_test_bytes"),
         psycopg.connect(
             provisioner.info.dsn, dbname="verisql_test_bytes", autocommit=True
         ) as connection,
@@ -436,14 +443,21 @@ def test_reports_name_that_cannot_be_decoded(provisioner: Connection[TupleRow]) 
         assert refusal_of(connection, HOLDINGS) is None
         with pytest.raises(CatalogError, match="could not be read"):
             read_table_facts(connection, EXAMPLE)
+        connection.execute(b'SET search_path = "\xe9"')
+        with pytest.raises(CatalogError, match="could not be read"):
+            read_table_facts(connection, HOLDINGS)
 
 
 @contextmanager
-def undone_by(provisioner: Connection[TupleRow], cleanup: LiteralString) -> Iterator[None]:
+def set_up(
+    provisioner: Connection[TupleRow], create: LiteralString, clean_up: LiteralString
+) -> Iterator[None]:
+    """Clean up only what was really created, so nothing older is ever removed."""
+    provisioner.execute(create)
     try:
         yield
     finally:
-        provisioner.execute(cleanup)
+        provisioner.execute(clean_up)
 
 
 def refusal_of(connection: Connection[TupleRow], name: TableName) -> Unsupported | None:

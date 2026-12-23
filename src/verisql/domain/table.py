@@ -19,7 +19,7 @@ class ColumnFacts:
     """PostgreSQL has checked for every row that the column is not NULL."""
     is_generated: bool
     works_unquoted: bool
-    """PostgreSQL would write the name without quotes. A bare `user` would be the login name."""
+    """PostgreSQL would write the name without quotes. A bare `user` is the current role."""
 
 
 @dataclass(frozen=True)

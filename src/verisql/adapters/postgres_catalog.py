@@ -75,6 +75,7 @@ SELECT
             'is_valid', key.convalidated AND EXISTS (
                 SELECT FROM pg_catalog.pg_index AS index
                 WHERE index.indexrelid = key.conindid
+                    AND index.indrelid = key.conrelid
                     AND index.indisvalid
                     -- the index counts from 0 and lists its INCLUDE columns last
                     AND (index.indkey::int2[])[0:index.indnkeyatts - 1] = key.conkey
@@ -106,11 +107,11 @@ def read_table_facts(connection: Connection[TupleRow], name: TableName) -> Table
     """
     session = connection.info
     require_new_transaction(session.transaction_status)
-    # Checked before any SQL runs, because a custom operator could falsify the answer.
-    require_trusted_session(
-        session.parameter_status("server_version"), session.parameter_status("search_path")
-    )
     try:
+        # Checked before any SQL runs, because a custom operator could falsify the answer.
+        require_trusted_session(
+            session.parameter_status("server_version"), session.parameter_status("search_path")
+        )
         with connection.cursor(row_factory=dict_row) as cursor:
             require_standard_quoting(cursor)
             set_json_loads(json.loads, cursor)  # the connection could use another decoder

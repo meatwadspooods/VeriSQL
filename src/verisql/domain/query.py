@@ -72,6 +72,7 @@ class Query:
             raise QueryTooLongError(f"The query is too long: over {LONGEST_TEXT} characters.")
 
     def _require_types(self) -> None:
+        require_type("query", self, Query)
         require_type("repeats", self.repeats, Repeats)
         require_type("columns", self.columns, tuple)  # a list could change after this check
         require_type("table", self.table, TableName)

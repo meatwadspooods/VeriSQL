@@ -148,3 +148,12 @@ def test_rejects_query_that_verisql_could_not_read_back() -> None:
     assert len(longest.to_sql()) == LONGEST_TEXT
     with pytest.raises(ValueError, match="too long"):
         Query(Repeats.KEEP, (*columns, "a" * 63), TableName("demo", "t"))
+
+
+def test_rejects_query_that_is_written_differently() -> None:
+    class OtherQuery(Query):
+        def to_sql(self) -> str:
+            return "SELECT DISTINCT units FROM demo.holdings"
+
+    with pytest.raises(ValueError, match="query must be"):
+        OtherQuery(Repeats.REMOVE, ("account_id", "asset_id"), HOLDINGS)
