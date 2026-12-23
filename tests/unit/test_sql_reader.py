@@ -212,4 +212,4 @@ def test_any_text_gets_an_answer(text: str) -> None:
     if isinstance(result, Query):
         assert read_query(result.to_sql()) == result
     else:
-        assert 1 <= result.position <= len(text) + 1
+        assert result.place in range(1, len(text) + 2)
