@@ -32,32 +32,35 @@ def read_query(text: str) -> Query | Unsupported:
     if len(text) > LONGEST_TEXT:
         return Unsupported(Reason.TEXT_TOO_LONG, LONGEST_TEXT + 1)
     try:
-        return SqlReader(text).read_query()
-    except RefusedTokenError as refused:
+        query = _SqlReader(text).read_query()
+    except _RefusedTokenError as refused:
         return Unsupported(refused.reason, refused.token.position)
+    if len(query.to_sql()) > LONGEST_TEXT:  # VeriSQL must be able to read what it writes
+        return Unsupported(Reason.TEXT_TOO_LONG, len(text) + 1)
+    return query
 
 
 @dataclass(frozen=True)
-class Token:
+class _Token:
     text: str
     position: int
 
 
-class RefusedTokenError(Exception):
+class _RefusedTokenError(Exception):
     """Ends the reading. It never leaves this module."""
 
-    def __init__(self, token: Token, reason: Reason = Reason.NOT_IN_SUPPORTED_FORM) -> None:
+    def __init__(self, token: _Token, reason: Reason = Reason.NOT_IN_SUPPORTED_FORM) -> None:
         super().__init__(reason)
         self.token = token
         self.reason = reason
 
 
-class SqlReader:
+class _SqlReader:
     """Reads one text from start to end. Each method takes the tokens of the part it names."""
 
     def __init__(self, text: str) -> None:
-        tokens = [Token(match.group(), match.start() + 1) for match in TOKEN.finditer(text)]
-        self._tokens = iter([*tokens, Token(END, len(text) + 1)])
+        tokens = [_Token(match.group(), match.start() + 1) for match in TOKEN.finditer(text)]
+        self._tokens = iter([*tokens, _Token(END, len(text) + 1)])
         self._next = next(self._tokens)
 
     def read_query(self) -> Query:
@@ -75,7 +78,7 @@ class SqlReader:
         columns = {self._read_name(): None}  # a dictionary keeps the order and finds repeats fast
         while self._take_if(","):
             if self._next.text in columns:
-                raise RefusedTokenError(self._next, Reason.COLUMN_RETURNED_TWICE)
+                raise _RefusedTokenError(self._next, Reason.COLUMN_RETURNED_TWICE)
             columns[self._read_name()] = None
         return tuple(columns)
 
@@ -91,30 +94,30 @@ class SqlReader:
 
     def _read_name(self) -> str:
         name = self._next.text
-        if len(name) > LONGEST_NAME:
-            raise RefusedTokenError(self._next, Reason.NAME_TOO_LONG)
+        if name.isidentifier() and len(name) > LONGEST_NAME:
+            raise _RefusedTokenError(self._next, Reason.NAME_TOO_LONG)
         if not is_plain_name(name):
-            raise RefusedTokenError(self._next)
+            raise _RefusedTokenError(self._next)
         self._advance()
         return name
 
     def _read_number(self) -> int:
         digits = self._next.text
         if not NUMBER.fullmatch(digits):
-            raise RefusedTokenError(self._next)
+            raise _RefusedTokenError(self._next)
         # Python refuses to convert thousands of digits, so the length is checked first.
         if len(digits) > len(str(LARGEST_INTEGER)) or int(digits) > LARGEST_INTEGER:
-            raise RefusedTokenError(self._next, Reason.NUMBER_TOO_LARGE)
+            raise _RefusedTokenError(self._next, Reason.NUMBER_TOO_LARGE)
         self._advance()
         return int(digits)
 
     def _require(self, expected: str) -> None:
         if not self._take_if(expected):
-            raise RefusedTokenError(self._next)
+            raise _RefusedTokenError(self._next)
 
     def _require_end(self) -> None:
         if self._next.text != END:
-            raise RefusedTokenError(self._next)
+            raise _RefusedTokenError(self._next)
 
     def _take_if(self, expected: str) -> bool:
         """Take the next token if it is this keyword, in any case, or this character."""

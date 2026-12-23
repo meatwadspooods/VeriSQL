@@ -1,7 +1,7 @@
 """The one form of query VeriSQL supports, as defined in docs/contract.md.
 
-These records check their own values. Not every query comes from the SQL reader, and an unchecked
-name would end up in the SQL that PostgreSQL runs.
+These records check their own values and types. Not every query comes from the SQL reader, and a
+wrong value could silently change the SQL that PostgreSQL runs.
 """
 
 from dataclasses import dataclass
@@ -56,18 +56,31 @@ class Query:
     filter: ColumnEquals | None = None
 
     def __post_init__(self) -> None:
+        self._require_types()
+        for column in self.columns:
+            require_plain_name("column", column)
         if not self.columns:
             raise ValueError("A query must return at least one column.")
         if len(set(self.columns)) < len(self.columns):
             raise ValueError("A query cannot return a column twice.")
-        for column in self.columns:
-            require_plain_name("column", column)
+
+    def _require_types(self) -> None:
+        require_type("repeats", self.repeats, Repeats)
+        require_type("columns", self.columns, tuple)  # a list could change after this check
+        require_type("table", self.table, TableName)
+        if self.filter is not None:
+            require_type("filter", self.filter, ColumnEquals)
 
     def to_sql(self) -> str:
         """Write the query so that equal queries always give the same text."""
         distinct = "DISTINCT " if self.repeats is Repeats.REMOVE else ""
         where = f" WHERE {self.filter.to_sql()}" if self.filter else ""
         return f"SELECT {distinct}{', '.join(self.columns)} FROM {self.table.to_sql()}{where}"
+
+
+def require_type(part: str, value: object, expected: type) -> None:
+    if not isinstance(value, expected):
+        raise ValueError(f"The {part} must be a {expected.__name__}.")
 
 
 def require_plain_name(kind: str, name: str) -> None:
@@ -82,6 +95,8 @@ def is_plain_name(name: str) -> bool:
     Only PostgreSQL knows all of its own special words, such as `user`. Those are checked when the
     query is matched with its table.
     """
+    if type(name) is not str:  # a subclass could be written into SQL as another name
+        return False
     has_plain_characters = name.isascii() and name.isidentifier() and name == name.lower()
     return has_plain_characters and len(name) <= LONGEST_NAME and name not in KEYWORDS
 

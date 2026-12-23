@@ -1,7 +1,7 @@
 """Checks which texts VeriSQL reads as a query, and where it finds the problem in others."""
 
 import pytest
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from verisql.adapters.sql_reader import LONGEST_TEXT, read_query
@@ -18,6 +18,9 @@ from verisql.domain.refusal import Reason, Unsupported
 ONE_COLUMN = Query(Repeats.KEEP, ("a",), TableName("demo", "t"))
 EVERY_PART = Query(Repeats.REMOVE, ("a", "b"), TableName("demo", "t"), ColumnEquals("c", 7))
 LONG_NAME = "a" * 64
+
+# The same examples on every run, so a failure can always be repeated.
+repeatable = settings(derandomize=True, deadline=None)
 
 
 @pytest.mark.parametrize(
@@ -75,6 +78,7 @@ def test_reads_supported_query(text: str, query: Query) -> None:
         ("SELECT a AS b FROM demo.t", 10),
         ("SELECT f(a) FROM demo.t", 9),
         ("SELECT 1 FROM demo.t", 8),
+        (f"SELECT {'1' * 64} FROM demo.t", 8),
         ("SELECT ALL a FROM demo.t", 8),
         ("SELECT DISTINCT ON (a) a FROM demo.t", 17),
         ("SELECT a FROM ONLY demo.t", 15),
@@ -155,6 +159,15 @@ def test_accepts_longest_text_and_refuses_longer() -> None:
     assert read_query(longest + " ") == Unsupported(Reason.TEXT_TOO_LONG, LONGEST_TEXT + 1)
 
 
+def test_refuses_query_that_is_too_long_once_rewritten() -> None:
+    # Rewriting adds a space after every comma.
+    columns = ",".join(f"c{number:062}" for number in range(1023))
+    text = f"SELECT {columns} FROM demo.t"
+
+    assert len(text) <= LONGEST_TEXT
+    assert read_query(text) == Unsupported(Reason.TEXT_TOO_LONG, len(text) + 1)
+
+
 names = st.from_regex(r"[a-z_][a-z0-9_]{0,62}", fullmatch=True).filter(
     lambda name: name not in KEYWORDS
 )
@@ -168,6 +181,7 @@ queries = st.builds(
 spaces = st.text(" \t\r\n", min_size=1, max_size=3)
 
 
+@repeatable
 @given(query=queries, data=st.data())
 def test_layout_does_not_change_the_query(query: Query, data: st.DataObject) -> None:
     words = query.to_sql().replace(",", " ,").replace(".", " . ").split() + [""]
@@ -190,6 +204,7 @@ fragments = st.sampled_from(
 )
 
 
+@repeatable
 @given(st.text() | st.lists(fragments).map("".join))
 def test_any_text_gets_an_answer(text: str) -> None:
     result = read_query(text)

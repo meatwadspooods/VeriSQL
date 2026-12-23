@@ -1,5 +1,8 @@
 """Checks that a query is always valid and always written back as the same SQL."""
 
+from collections.abc import Callable
+from typing import Any
+
 import pytest
 
 from verisql.domain.query import ColumnEquals, Query, Repeats, TableName
@@ -38,6 +41,26 @@ def test_accepts_plain_name(name: str) -> None:
     assert query.to_sql() == f"SELECT {name} FROM {name}.{name} WHERE {name} = 0"
 
 
+class TextWrittenDifferently(str):
+    """Equals the text it is made from, but would appear in SQL as another name."""
+
+    def __format__(self, _format: str) -> str:
+        return "other"
+
+
+@pytest.mark.parametrize(
+    ("kind", "build"),
+    [
+        pytest.param("schema", lambda name: TableName(name, "holdings"), id="schema"),
+        pytest.param("table", lambda name: TableName("demo", name), id="table"),
+        pytest.param("column", lambda name: ColumnEquals(name, 7), id="filter column"),
+        pytest.param(
+            "column",
+            lambda name: Query(Repeats.KEEP, ("asset_id", name), HOLDINGS),
+            id="returned column",
+        ),
+    ],
+)
 @pytest.mark.parametrize(
     "name",
     [
@@ -55,17 +78,16 @@ def test_accepts_plain_name(name: str) -> None:
         pytest.param("distinct", id="keyword distinct"),
         pytest.param("from", id="keyword from"),
         pytest.param("where", id="keyword where"),
+        pytest.param(None, id="missing"),
+        pytest.param(["units"], id="list"),
+        pytest.param(TextWrittenDifferently("units"), id="text that is written differently"),
     ],
 )
-def test_rejects_name_that_sql_could_read_differently(name: str) -> None:
-    with pytest.raises(ValueError, match="schema name"):
-        TableName(name, "holdings")
-    with pytest.raises(ValueError, match="table name"):
-        TableName("demo", name)
-    with pytest.raises(ValueError, match="column name"):
-        ColumnEquals(name, 7)
-    with pytest.raises(ValueError, match="column name"):
-        Query(Repeats.KEEP, ("units", name), HOLDINGS)
+def test_rejects_name_that_sql_could_read_differently(
+    kind: str, build: Callable[[Any], object], name: object
+) -> None:
+    with pytest.raises(ValueError, match=f"{kind} name"):
+        build(name)
 
 
 @pytest.mark.parametrize("value", [0, 2_147_483_647])
@@ -87,3 +109,21 @@ def test_rejects_query_without_columns() -> None:
 def test_rejects_column_returned_twice() -> None:
     with pytest.raises(ValueError, match="twice"):
         Query(Repeats.KEEP, ("units", "asset_id", "units"), HOLDINGS)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        pytest.param("repeats", "remove", id="repeats as text"),
+        pytest.param("columns", ["units"], id="columns that can change later"),
+        pytest.param("columns", "units", id="columns as text"),
+        pytest.param("table", "demo.holdings", id="table as text"),
+        pytest.param("filter", {}, id="empty filter"),
+        pytest.param("filter", {"column": "units", "value": 7}, id="filter as a dictionary"),
+    ],
+)
+def test_rejects_part_of_the_wrong_type(field: str, value: object) -> None:
+    parts: dict[str, Any] = {"repeats": Repeats.REMOVE, "columns": ("units",), "table": HOLDINGS}
+
+    with pytest.raises(ValueError, match=f"{field} must be"):
+        Query(**{**parts, field: value})
