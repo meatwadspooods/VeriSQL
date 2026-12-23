@@ -23,7 +23,6 @@ rich==15.0.0
 ruff==0.17.8
 shellingham==1.5.4
 sortedcontainers==2.4.0
-sqlglot==30.41.0
 typer==0.29.5
 typing-inspection==0.4.5
 typing_extensions==4.16.0
