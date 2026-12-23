@@ -40,6 +40,12 @@ USE_THE_KEY_OF_ANOTHER_TABLE = """
     CREATE TABLE demo.source (id integer, part integer, PRIMARY KEY (id, part));
     UPDATE pg_constraint SET conrelid = 'demo.example'::regclass WHERE conname = 'source_pkey';
 """
+USE_AN_EXPRESSION_IN_THE_KEY = """
+    CREATE TABLE demo.example (id integer, part integer, PRIMARY KEY (id, part));
+    CREATE UNIQUE INDEX with_expression ON demo.example (id, (part + 0));
+    UPDATE pg_constraint SET conkey = '{1,0}', conindid = 'demo.with_expression'::regclass
+    WHERE conname = 'example_pkey';
+"""
 MARK_KEY_INDEX_AS_NOT_VALID = """
     CREATE TABLE demo.example (id integer PRIMARY KEY);
     CREATE UNIQUE INDEX another_index ON demo.example (id);
@@ -295,6 +301,9 @@ def test_accepts_table_despite_other_tables(provisioner: Connection[TupleRow]) -
         ),
         pytest.param(
             USE_THE_KEY_OF_ANOTHER_TABLE, Reason.KEY_NOT_CHECKED, id="key of another table"
+        ),
+        pytest.param(
+            USE_AN_EXPRESSION_IN_THE_KEY, Reason.KEY_NOT_CHECKED, id="key with an expression"
         ),
         pytest.param(MARK_KEY_INDEX_AS_NOT_VALID, Reason.KEY_NOT_CHECKED, id="key index not valid"),
     ],

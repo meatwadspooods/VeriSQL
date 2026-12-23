@@ -72,7 +72,8 @@ SELECT
                 ORDER BY part.place
             ),
             'is_enforced', key.conenforced,
-            'is_valid', key.convalidated AND EXISTS (
+            -- 0 stands for an expression, which is not a column
+            'is_valid', key.convalidated AND 0 <> ALL (key.conkey) AND EXISTS (
                 SELECT FROM pg_catalog.pg_index AS index
                 WHERE index.indexrelid = key.conindid
                     AND index.indrelid = key.conrelid
