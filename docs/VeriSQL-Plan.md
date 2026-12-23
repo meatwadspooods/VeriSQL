@@ -81,7 +81,7 @@ FROM schema_name.table_name
 |Names|One schema-qualified relation. Lowercase unquoted identifiers, distinct named output columns in their written order. No aliases or star expansion.|
 |Types|Built-in PostgreSQL int4 columns declared NOT NULL. Only nonnegative decimal literals in the int4 range. Resolve equality to the built-in operator.|
 |Rows|A finite bag, meaning that two equal rows count twice. WHERE keeps matching rows. Projection preserves multiplicity. DISTINCT collapses each positive count to one.|
-|Output|Same column names, order, types and row counts for every tuple. Row order is unspecified. Decline when a caller depends on physical output order.|
+|Output|Same column names, order, types and row counts for every tuple. Row order is unspecified. The user must confirm that nothing depends on it, because VeriSQL cannot see the caller.|
 |Catalog|One ordinary permanent table in a controlled schema. Require no inheritance, partitions, policies, views, generated columns or custom operators. Use a fixed role and search path.|
 |State|One visible database snapshot. Require an enforced, valid, immediate primary key. Do not infer constraints from a sample.|
 

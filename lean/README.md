@@ -2,7 +2,7 @@
 
 This folder proves that VeriSQL's first rule is safe: removing `DISTINCT` never changes the answer when the query returns the whole primary key.
 
-> **Experimental.** Nobody outside the project has reviewed this proof yet. VeriSQL cannot read SQL or connect to a database yet, so the proof is not used by any tool.
+> **Experimental.** Nobody outside the project has reviewed this proof yet. VeriSQL can read a query and its table, but nothing connects them to this proof yet.
 
 ## What is proven
 
