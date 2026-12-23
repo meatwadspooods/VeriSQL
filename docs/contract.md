@@ -1,6 +1,6 @@
 # VeriSQL contract
 
-These are the rules VeriSQL must follow. They summarize the [engineering plan](VeriSQL-Plan.md) for version 0.1. The tool is not built yet, so this page describes what the code must do, not what it does today.
+These are the rules VeriSQL must follow. They summarize the [engineering plan](VeriSQL-Plan.md) for version 0.1. The tool is unfinished, so this page describes what the code must do, not what it does today.
 
 ## What VeriSQL does
 
@@ -52,7 +52,7 @@ The `holdings` table has the primary key `(account_id, asset_id)` and these two 
 | Situation | What it reports |
 |---|---|
 | The query uses anything outside the supported form below | Unsupported |
-| The table does not meet the requirements below, or its details cannot be confirmed | Unsupported |
+| The table does not exist or does not meet the requirements below | Unsupported |
 | The query is supported, but it has no `DISTINCT` to remove | No safe rewrite found |
 | The query is supported, but part of the primary key is missing from the returned columns | No safe rewrite found |
 | The candidate is not exactly the original query with `DISTINCT` removed | Rejected |
@@ -71,15 +71,29 @@ FROM schema_name.table_name
 [WHERE column = whole_number]
 ```
 
-Table and column names are lowercase and unquoted. Each column is named once, without `*` or renaming. The number is zero or greater and fits PostgreSQL's `integer` type. Row order is not part of the answer, so queries that rely on order are declined.
+Table and column names are lowercase, unquoted and at most 63 characters long, because PostgreSQL shortens longer ones. Names that PostgreSQL itself would put in quotes are declined, even where they would work without. Some of them mean something else: `SELECT user` returns the current database user, not a column. No column is returned twice, and `*` and renaming are not supported. A returned column can be used again in `WHERE`.
+
+The number is zero or greater, has no extra zeros in front and fits PostgreSQL's `integer` type.
+
+Keywords can be in any case. Words are separated by spaces, tabs or line breaks, and one `;` may end the query. Comments are declined, because they can carry instructions for the planner. The text can be at most 65,536 characters long, also after VeriSQL rewrites it.
+
+**Row order is not part of the answer.** VeriSQL sees only the query, not the program that uses it. If that program relies on the order in which rows arrive, a suggestion does not apply. The person who uses the suggestion must confirm this, and every report that suggests a change says so.
 
 ### Supported tables
 
-One ordinary, permanent table whose primary key is enforced, valid and checked immediately. The check must never be postponed, so a `DEFERRABLE` key is not supported, even one that starts as `INITIALLY IMMEDIATE`. A key that uses `WITHOUT OVERLAPS` is not supported either.
+One ordinary, permanent table, in PostgreSQL's standard storage (`heap`), whose primary key is enforced, valid and checked immediately. The check must never be postponed, so a `DEFERRABLE` key is not supported, even one that starts as `INITIALLY IMMEDIATE`. A key that uses `WITHOUT OVERLAPS` is not supported either.
 
 The key must already be there in the snapshot of the database that the query reads. A transaction that started before the key was added can still see old repeated rows, so a result does not apply to it.
 
 Every column in the query or the primary key is a required (`NOT NULL`) `integer`. A `NOT NULL` rule marked `NOT VALID` is not enough, because older rows may still hold `NULL`. Views, partitions, inheritance, row-level security policies, generated columns and custom operators are not supported.
+
+### Supported setup
+
+VeriSQL works only with PostgreSQL 19.0, because the evidence covers no other version. The session's `search_path` must be `pg_catalog` alone, so that a custom operator cannot replace the built-in `=`. Its `quote_all_identifiers` must be off, because PostgreSQL would otherwise put every name in quotes. Any other setup is an error, not a refusal, because the query is not the problem. The same goes for a lost connection or table details that cannot be read.
+
+VeriSQL reads the table's details at the start of a new transaction. PostgreSQL finds the tables and columns of a query by their newest names, even in an older transaction, so older details could describe the wrong column.
+
+**Nobody else may change the test database while VeriSQL works.** A snapshot does not freeze everything. PostgreSQL shows a new child table even to a transaction that started earlier. VeriSQL reads the table's details again afterwards, in another new transaction, and reports `Stale` if they differ, but that is only an extra check. It cannot notice a change that was undone in between.
 
 ## Decisions
 

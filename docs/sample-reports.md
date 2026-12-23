@@ -55,7 +55,7 @@ Both samples use the table `demo.holdings`, whose primary key is `(account_id, a
 > | What was proven? | Nothing yet. The Lean checker has not accepted this change. |
 > | Is the new query faster? | Not measured |
 >
-> **This relies on:** the primary key staying in place. If the table changes, this report no longer applies.
+> **This relies on:** the primary key staying in place, and nothing depending on the order of the rows. If the table changes, this report no longer applies. VeriSQL cannot see whether row order matters to you, so please check.
 >
 > **What a proof would cover:** a simplified model of SQL, not PostgreSQL itself.
 >

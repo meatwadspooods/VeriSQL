@@ -31,7 +31,8 @@ def connection(
         connection.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ
         connection.read_only = True
         yield connection
-        connection.rollback()
+        if not connection.closed:
+            connection.rollback()
 
 
 def connect_as(user: str) -> psycopg.Connection[TupleRow]:
