@@ -44,9 +44,7 @@ def save_evidence(path: Path, evidence: Evidence) -> None:
             "A file with this name exists already. Nothing was saved."
         ) from error
     except OSError as error:
-        raise EvidenceFileError(
-            "The evidence could not be saved there. Nothing was saved."
-        ) from error
+        raise EvidenceFileError("VeriSQL could not finish saving the evidence there.") from error
 
 
 def load_evidence(path: Path) -> Evidence:
@@ -59,7 +57,7 @@ def load_evidence(path: Path) -> Evidence:
         raise EvidenceFileError("The evidence file could not be read.") from error
     except ValueError as error:  # not UTF-8, not JSON, or a wrong value
         raise EvidenceFileError(NOT_OURS) from error
-    if to_text(evidence) != text:
+    if len(text) > LONGEST_FILE or to_text(evidence) != text:
         raise EvidenceFileError(NOT_OURS)
     return evidence
 

@@ -53,15 +53,18 @@ def analyze(options: argparse.Namespace, catalog: PostgresCatalog) -> int:
     analysis = analyze_query.analyze(read_query_file(options.query_file))
     print_report(describe(analysis))
     if options.save is not None:
-        print_report(f"\n{save(analysis, options.save)}")
+        return save(analysis, options.save)
     return exit_status(analysis)
 
 
-def save(analysis: Analysis, path: Path) -> str:
+def save(analysis: Analysis, path: Path) -> int:
+    """Warn scripts when nothing was saved, or they could go on with an older file."""
     if not isinstance(analysis, Proven):
-        return NOTHING_SAVED
+        print_report(f"\n{NOTHING_SAVED}")
+        return NOT_FINISHED
     save_evidence(path, evidence_of(analysis))
-    return SAVED
+    print_report(f"\n{SAVED}")
+    return FINISHED
 
 
 def replay(options: argparse.Namespace, catalog: PostgresCatalog) -> int:

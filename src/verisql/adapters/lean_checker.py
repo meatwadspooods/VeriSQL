@@ -88,16 +88,20 @@ class LeanChecker:
     def fingerprint(self) -> str:
         """Identify the checker by its source, because the built program differs per machine."""
         fingerprint = hashlib.sha256()
-        for path in sorted(self.find_sources()):
-            content = path.read_bytes()
-            name = path.relative_to(self.project).as_posix()
-            fingerprint.update(f"{name}\0{len(content)}\0".encode() + content)
+        try:
+            for path in sorted(self.find_sources()):
+                content = path.read_bytes()
+                name = path.relative_to(self.project).as_posix()
+                fingerprint.update(f"{name}\0{len(content)}\0".encode() + content)
+        except OSError as error:
+            raise CheckerError(NOT_READY) from error
         return fingerprint.hexdigest()
 
     def find_sources(self) -> Iterator[Path]:
         yield from (self.project / name for name in BUILD_SETTINGS)
         for path in self.project.rglob("*.lean"):
-            if ".lake" not in path.relative_to(self.project).parts:  # what Lake built
+            is_built = ".lake" in path.relative_to(self.project).parts
+            if path.is_file() and not is_built:
                 yield path
 
 

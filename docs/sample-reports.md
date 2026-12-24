@@ -148,7 +148,7 @@ Next: please report this. It is a mistake in VeriSQL, not in your query.
 
 ### Saving the evidence
 
-With `--save FILE`, one of these lines follows the report. VeriSQL never replaces a file that exists.
+With `--save FILE`, one of these lines follows the report. VeriSQL never replaces a file that exists. If nothing was saved, the exit status is 1, so that a script does not go on with an older file.
 
 ```text
 Evidence saved. It holds your query and table details, so keep it private.
@@ -166,9 +166,9 @@ It works everything out again from a saved file and asks the Lean checker again.
 ### 8. The evidence holds, without looking at the table
 
 ```text
-Still proven the same
+The evidence holds
 
-The saved evidence holds for exactly this change.
+Its parts belong together, and the change below gives the same answer.
 
   - SELECT DISTINCT account_id, asset_id, units
   + SELECT account_id, asset_id, units
@@ -176,12 +176,14 @@ The saved evidence holds for exactly this change.
     WHERE account_id = 7
 
 Supported: yes
-Proven:    the Lean checker accepted the same change again
+Proven:    the Lean checker accepted exactly this change just now
 Table:     not looked at
 Faster:    not measured
 
-This relies on the table details in the file. The file is not signed, so someone could
-have changed them. Add --check-table to compare them with your own table.
+This relies on:
+- the table details in the file, which is not signed, so someone could have changed them.
+  Add --check-table to compare them with your own table.
+- nothing depending on the order of the rows, which VeriSQL cannot see
 
 The proof covers a simplified model of SQL, not PostgreSQL itself. It is
 experimental until someone outside the project reviews it.
@@ -190,9 +192,9 @@ experimental until someone outside the project reviews it.
 ### 9. The evidence holds, and the table is the same
 
 ```text
-Still proven the same
+The evidence holds
 
-The saved evidence holds for exactly this change.
+Its parts belong together, and the change below gives the same answer.
 
   - SELECT DISTINCT account_id, asset_id, units
   + SELECT account_id, asset_id, units
@@ -200,7 +202,7 @@ The saved evidence holds for exactly this change.
     WHERE account_id = 7
 
 Supported: yes
-Proven:    the Lean checker accepted the same change again
+Proven:    the Lean checker accepted exactly this change just now
 Table:     the same today, on the server that VeriSQL is connected to now
 Faster:    not measured
 
@@ -218,7 +220,7 @@ experimental until someone outside the project reviews it.
 Stale
 
 Do not rely on this evidence any more. The table or the Lean checker is not the same as
-when it was saved.
+in the file.
 
 Next: run `verisql analyze` again.
 ```

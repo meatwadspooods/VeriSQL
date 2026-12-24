@@ -62,7 +62,7 @@ def test_missing_folder_is_an_error_without_its_name(tmp_path: Path) -> None:
     with pytest.raises(EvidenceFileError) as raised:
         save_evidence(tmp_path / "missing" / "evidence.json", EVIDENCE)
 
-    assert str(raised.value) == "The evidence could not be saved there. Nothing was saved."
+    assert str(raised.value) == "VeriSQL could not finish saving the evidence there."
 
 
 def test_file_is_complete_when_it_appears(
@@ -105,6 +105,7 @@ def test_interrupted_save_leaves_nothing_behind(
         pytest.param('"format": 1', '"format": true', id="true instead of 1"),
         pytest.param('"format": 1', '"format": 1.0', id="1.0 instead of 1"),
         pytest.param('"postgresql": "19.0"', '"postgresql": "19.1"', id="other PostgreSQL"),
+        pytest.param('"name": "units"', '"name": "asset_id"', id="repeated column"),
         pytest.param('"name": "holdings"', '"name": "user"', id="special word"),
         pytest.param('"name": "holdings"', '"name": "a; DROP TABLE b"', id="not a name"),
         pytest.param("\n}\n", "\n}", id="Q07 cut-off line"),
@@ -137,6 +138,15 @@ def test_refuses_other_files(tmp_path: Path, content: bytes) -> None:
         load_evidence(path)
 
     assert str(raised.value) == NOT_OURS
+
+
+def test_refuses_text_after_the_longest_file(saved: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    text = saved.read_text()
+    monkeypatch.setattr("verisql.adapters.evidence_file.LONGEST_FILE", len(text) - 1)
+    saved.write_text(f"{text}{{}}")
+
+    with pytest.raises(EvidenceFileError, match="damaged"):
+        load_evidence(saved)
 
 
 def test_missing_file_is_an_error_without_its_name(tmp_path: Path) -> None:

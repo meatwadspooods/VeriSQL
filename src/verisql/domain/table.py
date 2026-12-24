@@ -45,6 +45,11 @@ class TableFacts:
     columns: tuple[ColumnFacts, ...]
     primary_key: PrimaryKeyFacts | None
 
+    def __post_init__(self) -> None:
+        # Otherwise one column could be checked, and the proof could be about the other.
+        if len({column.name for column in self.columns}) != len(self.columns):
+            raise ValueError("Two columns cannot share a name.")
+
 
 def find_table_refusal(table: TableFacts) -> Unsupported | None:
     """Return the first reason to refuse the table, or None if VeriSQL can reason about it."""

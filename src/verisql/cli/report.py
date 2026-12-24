@@ -112,33 +112,35 @@ No evidence was saved, because nothing was proven.
 """
 
 HOLDS = """\
-Still proven the same
+The evidence holds
 
-The saved evidence holds for exactly this change.
+Its parts belong together, and the change below gives the same answer.
 
 {change}
 
 Supported: yes
-Proven:    the Lean checker accepted the same change again
+Proven:    the Lean checker accepted exactly this change just now
 Table:     not looked at
 Faster:    not measured
 
-This relies on the table details in the file. The file is not signed, so someone could
-have changed them. Add --check-table to compare them with your own table.
+This relies on:
+- the table details in the file, which is not signed, so someone could have changed them.
+  Add --check-table to compare them with your own table.
+- nothing depending on the order of the rows, which VeriSQL cannot see
 
 The proof covers a simplified model of SQL, not PostgreSQL itself. It is
 experimental until someone outside the project reviews it.
 """
 
 HOLDS_FOR_CURRENT_TABLE = """\
-Still proven the same
+The evidence holds
 
-The saved evidence holds for exactly this change.
+Its parts belong together, and the change below gives the same answer.
 
 {change}
 
 Supported: yes
-Proven:    the Lean checker accepted the same change again
+Proven:    the Lean checker accepted exactly this change just now
 Table:     the same today, on the server that VeriSQL is connected to now
 Faster:    not measured
 
@@ -156,7 +158,7 @@ DOES_NOT_HOLD = {
 Stale
 
 Do not rely on this evidence any more. The table or the Lean checker is not the same as
-when it was saved.
+in the file.
 
 Next: run `verisql analyze` again.
 """,

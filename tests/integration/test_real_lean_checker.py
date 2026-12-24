@@ -85,8 +85,11 @@ def small_queries() -> Iterator[tuple[Query, TableFacts]]:
 def lean_accepts(query: Query, table: TableFacts) -> bool:
     pair = (bind(query, table), bind(without_distinct(query), table))
     answer = LeanChecker().ask(*pair)  # asking Lake 315 times would be slow
-    assert answer is not NotProven.INCONCLUSIVE
-    return isinstance(answer, CheckedPair)
+    if isinstance(answer, CheckedPair):
+        assert (answer.original, answer.candidate) == pair
+        return True
+    assert answer is NotProven.REJECTED
+    return False
 
 
 def python_accepts(query: Query, table: TableFacts) -> bool:

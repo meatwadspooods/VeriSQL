@@ -150,7 +150,7 @@ def test_says_that_nothing_was_saved(tmp_path: Path, capsys: pytest.CaptureFixtu
     evidence = tmp_path / "evidence.json"
     query = query_file(tmp_path, b"SELECT random() FROM demo.holdings")
 
-    assert main(["analyze", query, "--save", str(evidence)]) == 0
+    assert main(["analyze", query, "--save", str(evidence)]) == 1
 
     assert capsys.readouterr().out.endswith(f"\n\n{NOTHING_SAVED}")
     assert not evidence.exists()

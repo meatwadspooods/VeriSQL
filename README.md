@@ -34,7 +34,7 @@ To keep the evidence for a proven change, and to check it again later:
 .venv/bin/verisql replay evidence.json --check-table  # also compares the real table
 ```
 
-The file holds your query and table details, so keep it private.
+The file holds your query and table details, so keep it private. If there is nothing to save, the exit status is 1.
 
 ## Run the checks
 

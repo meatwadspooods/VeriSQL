@@ -248,3 +248,17 @@ def test_fingerprint_is_the_same_on_another_machine(sources: Path) -> None:
 
     assert LeanChecker(sources).fingerprint() == before
     assert LeanChecker(sources.rename(sources.with_name("elsewhere"))).fingerprint() == before
+
+
+def test_fingerprint_skips_a_folder_that_is_named_like_a_source(sources: Path) -> None:
+    before = LeanChecker(sources).fingerprint()
+    (sources / "Folder.lean").mkdir()
+
+    assert LeanChecker(sources).fingerprint() == before
+
+
+def test_source_that_cannot_be_read_is_an_error_without_its_name(sources: Path) -> None:
+    (sources / "lakefile.toml").unlink()
+
+    with pytest.raises(CheckerError, match=r"^The Lean checker is not built"):
+        LeanChecker(sources).fingerprint()

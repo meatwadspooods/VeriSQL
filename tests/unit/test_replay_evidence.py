@@ -78,6 +78,14 @@ def test_evidence_is_stale_when_the_table_changed(
     assert replay_with(table).replay_on_current_table(evidence) is NotProven.STALE
 
 
+def test_two_columns_cannot_share_a_name() -> None:
+    """Otherwise one could be checked, and the proof could be about the other."""
+    first = HOLDINGS.columns[0]
+
+    with pytest.raises(ValueError, match="share a name"):
+        replace(HOLDINGS, columns=(replace(first, is_required=False), *HOLDINGS.columns))
+
+
 def test_evidence_is_stale_when_the_checker_changed(evidence: Evidence) -> None:
     def accept_with_another_checker(*pair: BoundQuery) -> CheckedPair:
         return replace(accept(*pair), certificate="another format", checker="another")
