@@ -63,7 +63,8 @@ This relies on:
 The proof covers a simplified model of SQL, not PostgreSQL itself. It is
 experimental until someone outside the project reviews it.
 
-Next: you decide. VeriSQL recommends a change only after it is measured to be faster.
+Next: you decide. To see from how many rows it saves time, save the evidence with --save
+and run `verisql measure` with that file.
 """
 
 NOT_PROVEN = {

@@ -32,7 +32,7 @@ A query that gives the wrong answer for its author's needs will still give that 
 | Same answer | The same column names, order and types, and the same rows, each appearing the same number of times. |
 | Candidate | A suggested query that has not been checked yet. |
 | Checked pair | An original query and a candidate that the Lean checker has accepted. |
-| Recommendation | A checked pair that was also measurably faster. |
+| Measured gain | More than 1 ms saved in every test table, on this computer. It is not a promise about any real table. |
 
 ## Example
 
@@ -59,9 +59,10 @@ The `holdings` table has the primary key `(account_id, asset_id)` and these two 
 | The checker takes too long, crashes or gives an unreadable answer | Inconclusive |
 | The table changed during the check, or the table or the checker changed since the evidence was saved | Stale |
 | The parts of saved evidence do not belong together | Rejected |
-| PostgreSQL's results disagree with the proof | Quarantined: the rule is switched off until the cause is found |
+| PostgreSQL gives different answers in a test table | The answers differ: keep the original and report the mistake |
 | The candidate is proven the same, but nobody has measured its speed | Proven the same, speed not measured |
-| The candidate is proven the same but not measurably faster | Equivalent, with no measured gain |
+| The candidate is proven the same, but no size surely saved time | No measured gain |
+| The candidate was slower in a test table, or the test tables did not work as planned | Speed unclear |
 
 Having no duplicates in today's data is never enough. PostgreSQL must guarantee that there can never be any, and the primary key is the only such guarantee VeriSQL uses.
 
@@ -108,6 +109,22 @@ VeriSQL can save the evidence for a proven change in one JSON file: both queries
 Replaying the evidence trusts none of these parts. VeriSQL reads both queries again, matches them with the saved table details, asks the Lean checker again and compares everything with the file. It accepts only a file that it would have written itself, character for character.
 
 **The file is not signed.** Someone who edits the table's details in a consistent way can make a file that holds together but describes no real table. So the report says whether VeriSQL looked at the real table. With `--check-table` it compares every detail with the table that has this name now, on the server it is connected to now. It cannot tell whether that is the same server as before.
+
+### Measuring speed
+
+`verisql measure` first replays the saved evidence, so it only measures a proven change. Then it says from how many returned rows the change saves time.
+
+**It never touches a real server or a real row.** It starts a PostgreSQL server in a container on this computer, without a network, and removes it afterwards. That server gets a copy of the query with new names and another number, and made-up tables. If VeriSQL cannot remove it, it says so, and the server ends by itself within 15 minutes.
+
+VeriSQL compares both answers in each test table before it times them there. If they differ in any table, it reports that and no times at all.
+
+A size **saves time** only if the change saved over 1 ms in every kind of test table and in two separate sessions, with 95% certainty and a margin: VeriSQL asks for 1.25 ms. If the change was clearly slower anywhere, the speed is unclear.
+
+**This is not a promise about a real table.** The test tables are in memory, with one user and no parallel workers. Without `DISTINCT`, PostgreSQL may also read a real table in another way, which can cost more than VeriSQL measured, above all if a large table returns few rows. Every report says so. The [honesty test](../benchmarks/README.md) shows how often such a result was wrong for tables that VeriSQL had not seen.
+
+VeriSQL does not recommend a change. It reports what it proved and what it measured. The person decides, because only they know how long their query takes and how many rows it returns.
+
+A query that returns at most one row is not measured, because there are no repeated rows to look for. A query that uses more than 32 columns is not measured either.
 
 ## Decisions
 

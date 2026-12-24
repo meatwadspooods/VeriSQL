@@ -8,9 +8,9 @@ from dataclasses import dataclass
 from enum import Enum
 
 from verisql.adapters.postgres_laboratory import Plan
-from verisql.domain.speed import Estimate, NotMeasured, Unclear, Verdict
+from verisql.domain.speed import PROMISED_GAIN_MS, Estimate, NotMeasured, Unclear, Verdict
 
-LIMIT_MS = 1.0
+LIMIT_MS = PROMISED_GAIN_MS
 FEWEST_TABLES = 20
 FEWEST_WITH_GAIN = 10
 # Tables whose repeats are removed from a sorted index. The saving is smallest there.

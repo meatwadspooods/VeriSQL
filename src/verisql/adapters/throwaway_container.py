@@ -74,9 +74,10 @@ class ThrowawayContainer:
         self._docker = docker
         self.name = f"verisql_lab_{uuid4().hex}"
         self.stayed_behind = False
-        """Whether it could not be removed. It then ends by itself within 15 minutes."""
+        """Whether it may still be there. It then ends by itself within 15 minutes."""
 
     def __enter__(self) -> Self:
+        self.stayed_behind = True  # until its removal worked, because a signal can prevent that
         try:
             self._start()
         except BaseException:

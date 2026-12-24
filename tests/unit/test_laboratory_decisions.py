@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from verisql.adapters.laboratory_sql import SEPARATOR
-from verisql.adapters.postgres_laboratory import PostgresLaboratory
+from verisql.adapters.postgres_laboratory import PostgresLaboratory, Progress
 from verisql.adapters.throwaway_container import ContainerError, LocalDocker, ThrowawayContainer
 from verisql.domain.binding import BoundQuery, BoundTable
 from verisql.domain.experiment import (
@@ -92,6 +92,7 @@ def print_plan(steps: tuple[Step, ...], rows: int) -> str:
 class Laboratory:
     container: PreparedContainer
     trials: tuple[Trial, ...] = field(default=(Trial(IN_MEMORY, ROWS),))
+    progress: Progress = lambda _number, _total: None
 
     def run(self) -> tuple[Observation, ...] | NotMeasured:
         table = BoundTable(TableName("demo", "example"), ("a", "b"), (0,))
@@ -99,7 +100,8 @@ class Laboratory:
         pair = CheckedPair(original, replace(original, repeats=Repeats.KEEP), "text", "checker")
         experiment = plan(pair)
         assert isinstance(experiment, Experiment)
-        return PostgresLaboratory(self.container).run(replace(experiment, trials=self.trials))
+        laboratory = PostgresLaboratory(self.container, self.progress)
+        return laboratory.run(replace(experiment, trials=self.trials))
 
 
 @pytest.mark.parametrize(
@@ -288,6 +290,19 @@ def test_checks_and_times_under_the_same_settings() -> None:
     assert len(checks) == 4  # rows, steps and two sessions of timing
     for script in checks:
         assert [line for line in script.splitlines() if line.startswith("SET ")] == settings
+
+
+def test_tells_which_table_it_works_on() -> None:
+    seen: list[tuple[int, int]] = []
+    laboratory = Laboratory(
+        PreparedContainer(Answers(), Answers(rows=(1, 1))),
+        trials=(Trial(IN_MEMORY, ROWS), Trial(IN_MEMORY, ROWS)),
+        progress=lambda number, total: seen.append((number, total)),
+    )
+
+    laboratory.run()
+
+    assert seen == [(1, 2), (2, 2)]
 
 
 def test_missing_time_is_an_error() -> None:

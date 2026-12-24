@@ -5,23 +5,37 @@ import os
 import signal
 import sys
 from collections.abc import Iterator, Sequence
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, suppress
 from pathlib import Path
 from types import FrameType
-from typing import NoReturn
+from typing import NoReturn, TextIO
 
 from verisql.adapters.evidence_file import EvidenceFileError, load_evidence, save_evidence
 from verisql.adapters.lean_checker import CheckerError, LeanChecker
 from verisql.adapters.postgres_catalog import CatalogError, PostgresCatalog
+from verisql.adapters.postgres_laboratory import PostgresLaboratory
 from verisql.adapters.sql_reader import read_query
+from verisql.adapters.throwaway_container import (
+    ContainerError,
+    ThrowawayContainer,
+    find_local_docker,
+)
 from verisql.application.analyze_query import Analysis, AnalyzeQuery, Proven
+from verisql.application.measure_speed import Finding, MeasuredChange, MeasureSpeed
 from verisql.application.replay_evidence import ReplayEvidence, evidence_of
 from verisql.cli.report import NOTHING_SAVED, SAVED, describe, describe_replay
+from verisql.cli.speed_report import describe_speed
+from verisql.domain.experiment import Experiment
 from verisql.domain.query import LONGEST_TEXT
 from verisql.domain.rewrite import CheckedPair, NotProven
+from verisql.domain.speed import NotMeasured, Observation, SpeedPolicy, Unclear
 
 FINISHED = 0  # a refusal is a result too
 NOT_FINISHED = 1  # argparse uses 2 for a wrong command
+
+CONTAINER_STAYED = (
+    "verisql: The test server could not be removed. It ends by itself within 15 minutes."
+)
 
 STOP_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 
@@ -41,7 +55,14 @@ class ReportError(Exception):
     """Nobody can read the report, for example because the disk is full."""
 
 
-EXPECTED_ERRORS = (QueryFileError, CatalogError, CheckerError, EvidenceFileError, ReportError)
+EXPECTED_ERRORS = (
+    QueryFileError,
+    CatalogError,
+    CheckerError,
+    ContainerError,
+    EvidenceFileError,
+    ReportError,
+)
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
@@ -51,7 +72,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
             status: int = options.run(options, catalog)
     except EXPECTED_ERRORS as error:
         # The cause is left out, because it can hold names, SQL or connection details.
-        print(f"verisql: {error}", file=sys.stderr)
+        tell(f"verisql: {error}\n")
         return NOT_FINISHED
     return status
 
@@ -84,9 +105,62 @@ def replay(options: argparse.Namespace, catalog: PostgresCatalog) -> int:
     return exit_status(result)
 
 
-def exit_status(result: Analysis | CheckedPair) -> int:
-    """Warn scripts when a change is not proven, or no longer."""
-    return NOT_FINISHED if isinstance(result, NotProven) else FINISHED
+def measure(options: argparse.Namespace, catalog: PostgresCatalog) -> int:
+    evidence = load_evidence(options.evidence_file)
+    replay_evidence = ReplayEvidence(read_query, catalog.read_table, LeanChecker().check)
+    use_case = MeasureSpeed(replay_evidence.replay, run_in_container, SpeedPolicy())
+    result = use_case.measure(evidence)
+    print_report(describe_speed(result))
+    return exit_status(result.finding if isinstance(result, MeasuredChange) else result)
+
+
+def run_in_container(experiment: Experiment) -> tuple[Observation, ...] | NotMeasured:
+    container = ThrowawayContainer(find_local_docker())
+    try:
+        with container:
+            return PostgresLaboratory(container, show_progress).run(experiment)
+    finally:
+        clear_progress()
+        if container.stayed_behind:
+            tell(f"{CONTAINER_STAYED}\n")
+
+
+def show_progress(number: int, total: int) -> None:
+    if is_watched():
+        tell(f"\rMeasuring in test table {number} of {total}")
+
+
+def clear_progress() -> None:
+    if is_watched():
+        tell("\r\x1b[K")
+
+
+def is_watched() -> bool:
+    return sys.stderr is not None and sys.stderr.isatty()
+
+
+def tell(text: str) -> None:
+    """Write to the error output if possible. A failure there must not replace the real result.
+
+    It would also make Python print the hidden cause of an error.
+    """
+    if sys.stderr is None:
+        return
+    try:
+        print(text, end="", file=sys.stderr, flush=True)
+    except OSError:
+        discard_unwritten(sys.stderr)
+
+
+def discard_unwritten(stream: TextIO) -> None:
+    """Python would try to write the rest once more when it ends, and fail in its own way."""
+    with suppress(OSError):
+        os.dup2(os.open(os.devnull, os.O_WRONLY), stream.fileno())
+
+
+def exit_status(result: Analysis | CheckedPair | Finding) -> int:
+    """Warn scripts when a change is not proven, or no longer, or its speed is unclear."""
+    return NOT_FINISHED if isinstance(result, NotProven | NotMeasured | Unclear) else FINISHED
 
 
 @contextmanager
@@ -106,29 +180,34 @@ def predictable_signals() -> Iterator[None]:
 
 
 def exit_on_signal(number: int, _frame: FrameType | None) -> NoReturn:
+    for further in STOP_SIGNALS:
+        signal.signal(further, signal.SIG_IGN)  # so that the cleanup can finish
     sys.exit(128 + number)
 
 
 def print_report(report: str) -> None:
     """Write characters that the terminal cannot show as codes, such as \\xe9."""
+    if sys.stdout is None:
+        raise ReportError("The report could not be written.")
     encoding = sys.stdout.encoding
     try:
         print(report.encode(encoding, "backslashreplace").decode(encoding), end="", flush=True)
     except OSError as error:
-        # Python would try to write the rest once more when it ends, and fail with its own message.
-        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        discard_unwritten(sys.stdout)
         raise ReportError("The report could not be written.") from error
 
 
 def parse_options(arguments: Sequence[str] | None) -> argparse.Namespace:
     parser = PrivateArgumentParser(
         prog="verisql",
-        description="Find unnecessary work in a PostgreSQL query. VeriSQL never runs the query.",
+        description="Find unnecessary work in a PostgreSQL query. VeriSQL never runs the query on "
+        "your server.",
         epilog="VeriSQL connects like psql, for example with PGHOST, PGDATABASE and PGUSER.",
     )
     commands = parser.add_subparsers(required=True, metavar="COMMAND")
     add_analyze(commands.add_parser("analyze", help="look for an unnecessary DISTINCT"))
     add_replay(commands.add_parser("replay", help="check saved evidence again"))
+    add_measure(commands.add_parser("measure", help="find out from how many rows it saves time"))
     return parser.parse_args(arguments)
 
 
@@ -148,6 +227,15 @@ def add_replay(command: argparse.ArgumentParser) -> None:
         action="store_true",
         help="also compare the table with the one on the server",
     )
+
+
+def add_measure(command: argparse.ArgumentParser) -> None:
+    command.set_defaults(run=measure)
+    command.description = (
+        "Time both queries of a proven change on made-up tables, in a throwaway PostgreSQL "
+        "server on this computer. Needs Docker and takes one to two minutes."
+    )
+    command.add_argument("evidence_file", type=Path, metavar="FILE", help="saved evidence")
 
 
 def read_query_file(path: Path) -> str:

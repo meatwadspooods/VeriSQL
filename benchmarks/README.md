@@ -15,8 +15,6 @@ Does VeriSQL promise a saving that a table it has never seen does not have? `hon
 
 **Why:** the experiment assumes that both queries read the table in the same way. In this table PostgreSQL reads an index for the query with `DISTINCT`, because the index keeps the rows sorted. Without `DISTINCT` it reads the whole table instead, which was slower here and used up part of the saving. The experiment refuses to measure such a case, so it never saw one.
 
-No command uses these measurements.
-
 ## What changed after it
 - Two more kinds of tables in the experiment, in which PostgreSQL chooses by itself. It then makes the switch above in the experiment too.
 - The experiment must save 1.25 ms before VeriSQL promises 1 ms.

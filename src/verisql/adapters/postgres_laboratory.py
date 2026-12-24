@@ -3,7 +3,7 @@
 import json
 import random
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Any, Self
 
@@ -98,16 +98,22 @@ def leaves_index(original: Plan, candidate: Plan) -> bool:
     return candidate.steps == (f"Node Type: Seq Scan{condition}",)
 
 
+type Progress = Callable[[int, int], None]
+"""Gets the number of the table that is next, and how many there are."""
+
+
 @dataclass(frozen=True)
 class PostgresLaboratory:
     container: ThrowawayContainer
+    show_progress: Progress = lambda _number, _total: None
 
     def run(self, experiment: Experiment) -> tuple[Observation, ...] | NotMeasured:
         """After a problem, only look for different answers, which are the worst problem."""
         order = random.Random(experiment.seed)
         problem: NotMeasured | None = None
         observations = []
-        for trial in experiment.trials:
+        for number, trial in enumerate(experiment.trials, start=1):
+            self.show_progress(number, len(experiment.trials))
             found = self.find_problem(experiment, trial)
             if found is NotMeasured.ANSWERS_DIFFER:
                 return found

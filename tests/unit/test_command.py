@@ -1,5 +1,6 @@
 """Checks the command where it needs no database."""
 
+import io
 import os
 import signal
 import subprocess
@@ -8,12 +9,18 @@ from pathlib import Path
 
 import pytest
 
+from verisql.adapters.throwaway_container import ContainerError, LocalDocker, ThrowawayContainer
+from verisql.cli import main as command
 from verisql.cli.main import exit_status, main
 from verisql.cli.report import NOTHING_SAVED
-from verisql.domain.query import LONGEST_TEXT
+from verisql.domain.experiment import Experiment, NoExperiment
+from verisql.domain.query import LONGEST_TEXT, Query, Repeats, TableName
 from verisql.domain.refusal import Reason, Unsupported
 from verisql.domain.rewrite import NotProven
+from verisql.domain.speed import NoGain, NotMeasured, SavesTime, Unclear, Verdict
 
+QUERY = Query(Repeats.KEEP, ("c1",), TableName("lab", "example"))
+EMPTY_EXPERIMENT = Experiment(QUERY, QUERY, columns=("c1",), key=("c1",), trials=())
 PRIVATE = "secret_host_name"
 
 RUN_COMMAND = "import sys; from verisql.cli.main import main; sys.exit(main())"
@@ -126,6 +133,152 @@ def test_exit_status_warns_when_a_suggestion_was_not_proven(analysis: NotProven)
 
 def test_refusal_has_the_exit_status_of_a_success() -> None:
     assert exit_status(Unsupported(Reason.TABLE_NOT_FOUND, "demo.missing")) == 0
+
+
+@pytest.mark.parametrize("finding", [*NotMeasured, Unclear(())])
+def test_exit_status_warns_when_the_speed_is_unclear(finding: NotMeasured | Unclear) -> None:
+    assert exit_status(finding) == 1
+
+
+@pytest.mark.parametrize("finding", [*NoExperiment, NoGain(()), SavesTime((), from_rows=1)])
+def test_answer_about_speed_is_a_success(finding: NoExperiment | Verdict) -> None:
+    assert exit_status(finding) == 0
+
+
+class BrokenDocker(LocalDocker):
+    def run(self, *_arguments: object, **_options: object) -> tuple[int, str]:
+        return 1, ""
+
+
+def test_says_when_the_test_server_stays_behind(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(command, "find_local_docker", lambda: BrokenDocker("unix:///nowhere"))
+
+    with pytest.raises(ContainerError, match="could not start"):
+        command.run_in_container(EMPTY_EXPERIMENT)
+
+    assert capsys.readouterr().err == f"{command.CONTAINER_STAYED}\n"
+
+
+def test_stop_during_the_removal_is_not_silent(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    class StoppedDocker(LocalDocker):
+        def run(self, arguments: tuple[str, ...], *_: object) -> tuple[int, str]:
+            if arguments[0] == "rm":
+                sys.exit(143)
+            return 1, ""
+
+    monkeypatch.setattr(command, "find_local_docker", lambda: StoppedDocker("unix:///nowhere"))
+
+    with pytest.raises(SystemExit):
+        command.run_in_container(EMPTY_EXPERIMENT)
+
+    assert capsys.readouterr().err == f"{command.CONTAINER_STAYED}\n"
+
+
+def test_stop_just_before_the_removal_is_not_silent(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def stop(_container: ThrowawayContainer) -> None:
+        sys.exit(143)
+
+    monkeypatch.setattr(command, "find_local_docker", lambda: BrokenDocker("unix:///nowhere"))
+    monkeypatch.setattr(ThrowawayContainer, "_remove", stop)
+
+    with pytest.raises(SystemExit):
+        command.run_in_container(EMPTY_EXPERIMENT)
+
+    assert capsys.readouterr().err == f"{command.CONTAINER_STAYED}\n"
+
+
+def test_error_output_that_nobody_reads_keeps_the_exit_status(tmp_path: Path) -> None:
+    reader, writer = os.pipe()
+    os.close(reader)
+    try:
+        finished = subprocess.run(
+            [sys.executable, "-c", RUN_COMMAND, "analyze", tmp_path / "missing.sql"], stderr=writer
+        )
+    finally:
+        os.close(writer)
+
+    assert finished.returncode == 1
+
+
+def test_second_signal_does_not_interrupt_the_cleanup() -> None:
+    cleaned = False
+    with pytest.raises(SystemExit) as stopped, command.predictable_signals():
+        try:
+            os.kill(os.getpid(), signal.SIGTERM)
+        finally:
+            for number in command.STOP_SIGNALS:
+                os.kill(os.getpid(), number)
+            cleaned = True
+
+    assert cleaned
+    assert stopped.value.code == 128 + signal.SIGTERM
+
+
+class FailsOnce(io.StringIO):
+    """Like a terminal that is gone for a moment."""
+
+    has_failed = False
+
+    def write(self, text: str) -> int:
+        if not self.has_failed:
+            self.has_failed = True
+            raise BlockingIOError
+        return super().write(text)
+
+
+@pytest.mark.parametrize("stream", [None, FailsOnce()])
+def test_broken_error_output_reveals_nothing(
+    stream: io.StringIO | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Otherwise Python would print the cause, which can hold SQL."""
+    monkeypatch.setattr(sys, "stderr", stream)
+
+    assert main(["replay", query_file(tmp_path, f"SELECT {PRIVATE}".encode())]) == 1
+    assert stream is None or PRIVATE not in stream.getvalue()
+
+
+@pytest.mark.parametrize("stream", [None, FailsOnce()])
+def test_broken_error_output_does_not_stop_a_measurement(
+    stream: io.StringIO | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if stream is not None:
+        monkeypatch.setattr(stream, "isatty", lambda: True)
+    monkeypatch.setattr(sys, "stderr", stream)
+
+    command.show_progress(1, 2)
+    command.clear_progress()
+
+
+def test_closed_output_is_an_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(sys, "stdout", None)
+
+    assert main(["analyze", query_file(tmp_path, b"SELECT 1")]) == 1
+    assert capsys.readouterr().err == "verisql: The report could not be written.\n"
+
+
+class Terminal(io.StringIO):
+    def isatty(self) -> bool:
+        return True
+
+
+def test_progress_is_only_for_people_at_a_terminal(monkeypatch: pytest.MonkeyPatch) -> None:
+    file, terminal = io.StringIO(), Terminal()
+    for stream in (file, terminal):
+        monkeypatch.setattr(sys, "stderr", stream)
+        command.show_progress(3, 49)
+        command.clear_progress()
+
+    assert file.getvalue() == ""
+    assert "test table 3 of 49" in terminal.getvalue()
+    assert terminal.getvalue().endswith("\x1b[K")  # nothing is left in front of the report
 
 
 def test_leaves_the_signal_handlers_as_they_were(tmp_path: Path) -> None:

@@ -9,6 +9,7 @@ from statistics import median
 from verisql.domain.experiment import Experiment, Trial
 
 RESAMPLES = 5_000
+PROMISED_GAIN_MS = 1.0
 OUTSIDE = RESAMPLES * 25 // 1_000  # on each side of the middle 95%
 
 
@@ -115,7 +116,7 @@ class SpeedPolicy:
     """Decides when a saving is large and certain enough to report."""
 
     least_gain_ms: float = 1.25
-    """More than the 1 ms that we promise, because a real table can save a little less."""
+    """More than PROMISED_GAIN_MS, because a real table can save a little less."""
     largest_loss_ms: float = 0.1
 
     def judge(self, experiment: Experiment, observations: tuple[Observation, ...]) -> Verdict:
