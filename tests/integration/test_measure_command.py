@@ -9,7 +9,8 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from sample_reports import sample_report
+from made_up_times import always_loses, always_saves
+from sample_reports import sample_line_about_saving_times, sample_report
 from table_facts import HOLDINGS, KEY
 
 from verisql.adapters.evidence_file import save_evidence
@@ -20,6 +21,7 @@ from verisql.application.replay_evidence import evidence_of
 from verisql.cli import main as command
 from verisql.cli.main import main
 from verisql.domain import experiment
+from verisql.domain.experiment import RULES, Experiment
 from verisql.domain.speed import NotMeasured
 from verisql.domain.table import TableFacts
 
@@ -64,6 +66,64 @@ def test_measures_a_proven_change(
     assert "  - SELECT DISTINCT account_id, asset_id, units\n" in output.out
     assert re.search(r"^        1,000   -?\d+\.\d to -?\d+\.\d ms", output.out, re.MULTILINE)
     assert lab_containers() == before
+
+
+def test_saved_times_can_be_checked_again(
+    evidence_file: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(command, "run_in_container", always_saves)
+    speed_file = evidence_file.with_name("speed.json")
+
+    assert main(["measure", str(evidence_file), "--save", str(speed_file)]) == 0
+    assert capsys.readouterr().out.endswith(f"\n\n{sample_line_about_saving_times(1)}")
+
+    assert main(["replay", str(evidence_file), "--speed", str(speed_file)]) == 0
+    report = capsys.readouterr().out
+    assert report.startswith("Saves time in the test tables\n")
+    assert sample_report(20) in report
+
+    speed_file.write_text(speed_file.read_text().replace(f'"rules": {RULES}', '"rules": 99'))
+    assert main(["replay", str(evidence_file), "--speed", str(speed_file)]) == 1
+    assert capsys.readouterr().out == sample_report(21)
+
+
+def test_slower_result_is_saved_and_still_a_warning(
+    evidence_file: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(command, "run_in_container", always_loses)
+    speed_file = evidence_file.with_name("speed.json")
+
+    assert main(["measure", str(evidence_file), "--save", str(speed_file)]) == 1
+    assert capsys.readouterr().out.endswith(sample_line_about_saving_times(1))
+
+    assert main(["replay", str(evidence_file), "--speed", str(speed_file)]) == 1
+    assert capsys.readouterr().out.startswith("Speed unclear\n")
+
+
+def test_says_when_no_times_were_saved(
+    evidence_file: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(command, "run_in_container", lambda _: NotMeasured.OTHER_STEPS)
+    speed_file = evidence_file.with_name("speed.json")
+
+    assert main(["measure", str(evidence_file), "--save", str(speed_file)]) == 1
+    expected = f"{sample_report(18)}\n{sample_line_about_saving_times(2)}"
+    assert capsys.readouterr().out == expected
+    assert not speed_file.exists()
+
+
+def test_does_not_measure_for_a_file_that_exists(
+    evidence_file: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def fail(_experiment: Experiment) -> NotMeasured:
+        raise AssertionError("It was measured in vain.")
+
+    monkeypatch.setattr(command, "run_in_container", fail)
+
+    assert main(["measure", str(evidence_file), "--save", str(evidence_file)]) == 1
+    output = capsys.readouterr()
+    assert output.out == ""
+    assert output.err == "verisql: A file with this name exists already. Nothing was saved.\n"
 
 
 def test_different_answers_are_all_that_is_reported(

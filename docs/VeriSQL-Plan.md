@@ -351,7 +351,7 @@ evidence.certificate  exact text that the Lean checker accepted
 evidence.checker    fingerprint of the checker's source, settings and toolchain
 ```
 
-The file holds no verdict, because replay asks the checker again. Timing evidence joins it when VeriSQL measures speed.
+The file holds no verdict, because replay asks the checker again. Measured times are in a file of their own, which names this one by its fingerprint.
 
 > Incident rule   A discrepant fixture becomes a permanent regression. Invalidate affected recommendations, notify pilot owners and require independent review before restoring the rule.
 
@@ -583,6 +583,8 @@ make test
 make check
 verisql analyze query.sql --save evidence.json
 verisql replay evidence.json --check-table
+verisql measure evidence.json --save speed.json
+verisql replay evidence.json --speed speed.json
 ```
 
 ### Continuous integration

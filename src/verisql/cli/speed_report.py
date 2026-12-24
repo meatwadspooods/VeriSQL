@@ -1,11 +1,13 @@
 """Writes what the measurements say for people. docs/sample-reports.md shows each kind."""
 
 from collections.abc import Iterable
+from dataclasses import dataclass
 
-from verisql.application.measure_speed import Finding, MeasuredChange
+from verisql.application.measure_speed import MeasuredChange, SpeedResult
+from verisql.application.replay_speed import UnusableTimes
 from verisql.cli.report import describe_change, describe_replay
 from verisql.domain.experiment import NoExperiment
-from verisql.domain.rewrite import CheckedPair, NotProven
+from verisql.domain.rewrite import NotProven
 from verisql.domain.speed import (
     PROMISED_GAIN_MS,
     NoGain,
@@ -28,9 +30,10 @@ Rows returned   Time saved
 {comparison}Supported: yes
 Proven:    the Lean checker accepted exactly this change just now
 Table:     not looked at
-Faster:    measured only in made-up tables on this computer
+Faster:    {source.description}
 
 What this does not tell you:
+{source.limit}\
 - whether it is faster for you. The tables were made up and in memory, with one user and
   without parallel workers. Your computer and data are different.
 - whether PostgreSQL reads your own table in another way without DISTINCT. That can cost
@@ -47,6 +50,24 @@ experimental until someone outside the project reviews it.
 
 Next: you decide. Look up how many rows your query returns.
 """
+
+
+@dataclass(frozen=True)
+class TimesSource:
+    """Where the times in a report come from."""
+
+    description: str
+    limit: str = ""
+
+
+JUST_MEASURED = TimesSource("measured only in made-up tables on this computer")
+SAVED_TIMES = TimesSource(
+    "worked out again from saved times, in made-up tables on some computer",
+    limit="""\
+- whether the saved times are real. The file is not signed, so nobody can check who
+  measured them, or when and where.
+""",
+)
 
 SAVES_TIME = """\
 Saves time in the test tables
@@ -108,21 +129,59 @@ nothing.
 Next: try again. If this happens again, please report it.
 """
 
+UNUSABLE_TIMES = {
+    UnusableTimes.OTHER_RULES: """\
+Stale
 
-def describe_speed(result: MeasuredChange | NotProven) -> str:
+This version of VeriSQL cannot use these times. The file says that they were measured by
+other rules. The change itself is proven: the Lean checker accepted it just now.
+
+Next: run `verisql measure` again.
+""",
+    UnusableTimes.DO_NOT_FIT: """\
+Rejected
+
+Do not rely on these times. They do not belong to this evidence, or someone edited the
+file. The change itself is proven: the Lean checker accepted it just now.
+
+Next: run `verisql measure` again.
+""",
+}
+
+TIMES_SAVED = """\
+Measurements saved. Keep the file private: it can confirm a guess about your query.
+Check it again with `verisql replay`, the evidence file, --speed and this file.
+"""
+
+NO_TIMES_SAVED = """\
+No measurements were saved, because there is no complete result.
+"""
+
+
+def describe_speed(result: SpeedResult) -> str:
     if isinstance(result, NotProven):
         return describe_replay(result)
-    return describe_finding(result.pair, result.finding)
+    if isinstance(result, NoExperiment | NotMeasured):
+        return WITHOUT_TIMES.get(result, NOT_AS_PLANNED)
+    return describe_times(result, JUST_MEASURED)
 
 
-def describe_finding(pair: CheckedPair, finding: Finding) -> str:
-    if isinstance(finding, NoExperiment | NotMeasured):
-        return WITHOUT_TIMES.get(finding, NOT_AS_PLANNED)
+def describe_saved_speed(result: MeasuredChange | NotProven | UnusableTimes) -> str:
+    if isinstance(result, UnusableTimes):
+        return UNUSABLE_TIMES[result]
+    if isinstance(result, NotProven):
+        return describe_replay(result)
+    return describe_times(result, SAVED_TIMES)
+
+
+def describe_times(measured: MeasuredChange, source: TimesSource) -> str:
+    verdict = measured.verdict
     return MEASURED.format(
-        headline=describe_verdict(finding),
-        change=describe_change(pair),
-        sizes="\n".join(describe_size(size) for size in finding.sizes),
-        comparison=describe_comparison(finding),
+        headline=describe_verdict(verdict),
+        change=describe_change(measured.pair),
+        sizes="\n".join(describe_size(size) for size in verdict.sizes),
+        comparison=describe_comparison(verdict),
+        source=source,
     )
 
 

@@ -44,6 +44,8 @@ To see from how many returned rows a proven change saves time:
 
 This times both queries on made-up tables in a throwaway PostgreSQL server on your computer. It never touches your real server. The result says what was saved in those tables, not what you will save. A [test with new tables](benchmarks/README.md) shows how far you can trust it.
 
+Add `--save speed.json` to keep the times. `verisql replay evidence.json --speed speed.json` then works out the result from them again, without Docker. Keep this file private too.
+
 ## Run the checks
 
 You need Python 3.15, Make, [elan](https://github.com/leanprover/elan) for Lean, and Docker with Compose. Docker must be running.

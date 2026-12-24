@@ -8,8 +8,11 @@ import sys
 from pathlib import Path
 
 import pytest
+from test_experiment import checked_pair
 
 from verisql.adapters.throwaway_container import ContainerError, LocalDocker, ThrowawayContainer
+from verisql.application.measure_speed import MeasuredChange
+from verisql.application.replay_speed import UnusableTimes
 from verisql.cli import main as command
 from verisql.cli.main import exit_status, main
 from verisql.cli.report import NOTHING_SAVED
@@ -20,6 +23,7 @@ from verisql.domain.rewrite import NotProven
 from verisql.domain.speed import NoGain, NotMeasured, SavesTime, Unclear, Verdict
 
 QUERY = Query(Repeats.KEEP, ("c1",), TableName("lab", "example"))
+PAIR = checked_pair(("account_id", "asset_id"))
 EMPTY_EXPERIMENT = Experiment(QUERY, QUERY, columns=("c1",), key=("c1",), trials=())
 PRIVATE = "secret_host_name"
 
@@ -135,13 +139,21 @@ def test_refusal_has_the_exit_status_of_a_success() -> None:
     assert exit_status(Unsupported(Reason.TABLE_NOT_FOUND, "demo.missing")) == 0
 
 
-@pytest.mark.parametrize("finding", [*NotMeasured, Unclear(())])
-def test_exit_status_warns_when_the_speed_is_unclear(finding: NotMeasured | Unclear) -> None:
+def measured(verdict: Verdict) -> MeasuredChange:
+    return MeasuredChange(PAIR, verdict, observations=())
+
+
+@pytest.mark.parametrize("finding", [*NotMeasured, *UnusableTimes, measured(Unclear(()))])
+def test_exit_status_warns_when_the_speed_is_unclear(
+    finding: NotMeasured | UnusableTimes | MeasuredChange,
+) -> None:
     assert exit_status(finding) == 1
 
 
-@pytest.mark.parametrize("finding", [*NoExperiment, NoGain(()), SavesTime((), from_rows=1)])
-def test_answer_about_speed_is_a_success(finding: NoExperiment | Verdict) -> None:
+@pytest.mark.parametrize(
+    "finding", [*NoExperiment, measured(NoGain(())), measured(SavesTime((), from_rows=1))]
+)
+def test_answer_about_speed_is_a_success(finding: NoExperiment | MeasuredChange) -> None:
     assert exit_status(finding) == 0
 
 

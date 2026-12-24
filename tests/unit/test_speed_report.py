@@ -3,12 +3,18 @@
 from dataclasses import replace
 
 import pytest
-from sample_reports import sample_report
+from sample_reports import sample_line_about_saving_times, sample_report
 from test_report import PAIR
 
-from verisql.application.measure_speed import Finding, MeasuredChange
+from verisql.application.measure_speed import MeasuredChange, SpeedResult
+from verisql.application.replay_speed import UnusableTimes
 from verisql.cli.report import describe_replay
-from verisql.cli.speed_report import describe_speed
+from verisql.cli.speed_report import (
+    NO_TIMES_SAVED,
+    TIMES_SAVED,
+    describe_saved_speed,
+    describe_speed,
+)
 from verisql.domain.experiment import NoExperiment
 from verisql.domain.rewrite import NotProven
 from verisql.domain.speed import (
@@ -18,6 +24,7 @@ from verisql.domain.speed import (
     SizeResult,
     SomeSizesOnly,
     Unclear,
+    Verdict,
 )
 
 SMALL = SizeResult(1_000, least_ms=-0.04, most_ms=0.13, saves_time=False)
@@ -32,14 +39,14 @@ SOME = (SMALL, SIZES[2], ALMOST[1])
 SLOWER = (replace(SMALL, least_ms=-0.8), *SIZES[1:])
 
 
-def report_on(finding: Finding) -> str:
-    return describe_speed(MeasuredChange(PAIR, finding))
+def report_on(verdict: Verdict) -> str:
+    return describe_speed(MeasuredChange(PAIR, verdict, observations=()))
 
 
 @pytest.mark.parametrize(
-    ("number", "finding"),
+    ("number", "result"),
     [
-        (12, SavesTime(SIZES, from_rows=50_000)),
+        (12, MeasuredChange(PAIR, SavesTime(SIZES, from_rows=50_000), observations=())),
         (16, NoExperiment.AT_MOST_ONE_ROW),
         (17, NoExperiment.TOO_MANY_COLUMNS),
         (18, NotMeasured.WRONG_ROW_COUNT),
@@ -47,16 +54,16 @@ def report_on(finding: Finding) -> str:
         (19, NotMeasured.ANSWERS_DIFFER),
     ],
 )
-def test_report_matches_its_sample(number: int, finding: Finding) -> None:
-    assert report_on(finding) == sample_report(number)
+def test_report_matches_its_sample(number: int, result: SpeedResult) -> None:
+    assert describe_speed(result) == sample_report(number)
 
 
 @pytest.mark.parametrize(
-    ("number", "finding"),
+    ("number", "verdict"),
     [(13, SomeSizesOnly(SOME)), (14, NoGain(ALMOST)), (15, Unclear(SLOWER))],
 )
-def test_report_starts_like_its_sample(number: int, finding: Finding) -> None:
-    report = report_on(finding)
+def test_report_starts_like_its_sample(number: int, verdict: Verdict) -> None:
+    report = report_on(verdict)
 
     assert report.startswith(sample_report(number))
     assert "What this does not tell you:" in report
@@ -75,6 +82,30 @@ def test_compares_only_a_saving_that_is_certain() -> None:
     assert "a lot for you" not in report_on(NoGain(ALMOST)) + report_on(Unclear(SLOWER))
 
 
+def test_report_on_saved_times_names_its_source() -> None:
+    change = MeasuredChange(PAIR, SavesTime(SIZES, from_rows=50_000), observations=())
+
+    report = describe_saved_speed(change)
+
+    assert sample_report(20) in report
+    now, saved = (text.split("\n\nSupported: yes")[0] for text in (describe_speed(change), report))
+    assert saved == now
+    assert "on this computer" not in report
+
+
+@pytest.mark.parametrize(
+    ("number", "result"), [(21, UnusableTimes.OTHER_RULES), (22, UnusableTimes.DO_NOT_FIT)]
+)
+def test_unusable_times_match_their_samples(number: int, result: UnusableTimes) -> None:
+    assert describe_saved_speed(result) == sample_report(number)
+
+
+def test_lines_about_saving_match_their_samples() -> None:
+    lines = [sample_line_about_saving_times(number) for number in (1, 2)]
+
+    assert lines == [TIMES_SAVED, NO_TIMES_SAVED]
+
+
 @pytest.mark.parametrize("result", NotProven)
 def test_evidence_that_does_not_hold_has_the_report_of_replay(result: NotProven) -> None:
-    assert describe_speed(result) == describe_replay(result)
+    assert describe_speed(result) == describe_replay(result) == describe_saved_speed(result)

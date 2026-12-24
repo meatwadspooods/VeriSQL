@@ -10,10 +10,12 @@ from pathlib import Path
 from types import FrameType
 from typing import NoReturn, TextIO
 
-from verisql.adapters.evidence_file import EvidenceFileError, load_evidence, save_evidence
+from verisql.adapters.evidence_file import fingerprint, load_evidence, save_evidence
 from verisql.adapters.lean_checker import CheckerError, LeanChecker
 from verisql.adapters.postgres_catalog import CatalogError, PostgresCatalog
 from verisql.adapters.postgres_laboratory import PostgresLaboratory
+from verisql.adapters.private_file import PrivateFileError, require_free_place
+from verisql.adapters.speed_file import load_speed, save_speed
 from verisql.adapters.sql_reader import read_query
 from verisql.adapters.throwaway_container import (
     ContainerError,
@@ -21,10 +23,16 @@ from verisql.adapters.throwaway_container import (
     find_local_docker,
 )
 from verisql.application.analyze_query import Analysis, AnalyzeQuery, Proven
-from verisql.application.measure_speed import Finding, MeasuredChange, MeasureSpeed
-from verisql.application.replay_evidence import ReplayEvidence, evidence_of
+from verisql.application.measure_speed import MeasuredChange, MeasureSpeed, SpeedResult
+from verisql.application.replay_evidence import Evidence, ReplayEvidence, evidence_of
+from verisql.application.replay_speed import ReplaySpeed, UnusableTimes, speed_evidence_of
 from verisql.cli.report import NOTHING_SAVED, SAVED, describe, describe_replay
-from verisql.cli.speed_report import describe_speed
+from verisql.cli.speed_report import (
+    NO_TIMES_SAVED,
+    TIMES_SAVED,
+    describe_saved_speed,
+    describe_speed,
+)
 from verisql.domain.experiment import Experiment
 from verisql.domain.query import LONGEST_TEXT
 from verisql.domain.rewrite import CheckedPair, NotProven
@@ -60,7 +68,7 @@ EXPECTED_ERRORS = (
     CatalogError,
     CheckerError,
     ContainerError,
-    EvidenceFileError,
+    PrivateFileError,
     ReportError,
 )
 
@@ -97,6 +105,8 @@ def save(analysis: Analysis, path: Path) -> int:
 
 
 def replay(options: argparse.Namespace, catalog: PostgresCatalog) -> int:
+    if options.speed is not None:
+        return replay_speed(options, catalog)
     evidence = load_evidence(options.evidence_file)
     use_case = ReplayEvidence(read_query, catalog.read_table, LeanChecker().check)
     check = use_case.replay_on_current_table if options.check_table else use_case.replay
@@ -105,13 +115,35 @@ def replay(options: argparse.Namespace, catalog: PostgresCatalog) -> int:
     return exit_status(result)
 
 
+def replay_speed(options: argparse.Namespace, catalog: PostgresCatalog) -> int:
+    evidence, speed = load_evidence(options.evidence_file), load_speed(options.speed)
+    replay_evidence = ReplayEvidence(read_query, catalog.read_table, LeanChecker().check)
+    use_case = ReplaySpeed(replay_evidence.replay, fingerprint, SpeedPolicy())
+    result = use_case.replay_times(evidence, speed)
+    print_report(describe_saved_speed(result))
+    return exit_status(result)
+
+
 def measure(options: argparse.Namespace, catalog: PostgresCatalog) -> int:
+    if options.save is not None:
+        require_free_place(options.save)
     evidence = load_evidence(options.evidence_file)
     replay_evidence = ReplayEvidence(read_query, catalog.read_table, LeanChecker().check)
     use_case = MeasureSpeed(replay_evidence.replay, run_in_container, SpeedPolicy())
     result = use_case.measure(evidence)
     print_report(describe_speed(result))
-    return exit_status(result.finding if isinstance(result, MeasuredChange) else result)
+    if options.save is not None and not save_times(result, evidence, options.save):
+        return NOT_FINISHED
+    return exit_status(result)
+
+
+def save_times(result: SpeedResult, evidence: Evidence, path: Path) -> bool:
+    if not isinstance(result, MeasuredChange):
+        print_report(f"\n{NO_TIMES_SAVED}")
+        return False
+    save_speed(path, speed_evidence_of(result, fingerprint(evidence)))
+    print_report(f"\n{TIMES_SAVED}")
+    return True
 
 
 def run_in_container(experiment: Experiment) -> tuple[Observation, ...] | NotMeasured:
@@ -158,9 +190,11 @@ def discard_unwritten(stream: TextIO) -> None:
         os.dup2(os.open(os.devnull, os.O_WRONLY), stream.fileno())
 
 
-def exit_status(result: Analysis | CheckedPair | Finding) -> int:
+def exit_status(result: Analysis | CheckedPair | SpeedResult | UnusableTimes) -> int:
     """Warn scripts when a change is not proven, or no longer, or its speed is unclear."""
-    return NOT_FINISHED if isinstance(result, NotProven | NotMeasured | Unclear) else FINISHED
+    outcome = result.verdict if isinstance(result, MeasuredChange) else result
+    is_warning = isinstance(outcome, NotProven | NotMeasured | UnusableTimes | Unclear)
+    return NOT_FINISHED if is_warning else FINISHED
 
 
 @contextmanager
@@ -222,7 +256,11 @@ def add_analyze(command: argparse.ArgumentParser) -> None:
 def add_replay(command: argparse.ArgumentParser) -> None:
     command.set_defaults(run=replay)
     command.add_argument("evidence_file", type=Path, metavar="FILE", help="saved evidence")
-    command.add_argument(
+    also = command.add_mutually_exclusive_group()
+    also.add_argument(
+        "--speed", type=Path, metavar="FILE", help="also work out the result of saved measurements"
+    )
+    also.add_argument(
         "--check-table",
         action="store_true",
         help="also compare the table with the one on the server",
@@ -236,6 +274,7 @@ def add_measure(command: argparse.ArgumentParser) -> None:
         "server on this computer. Needs Docker and takes one to two minutes."
     )
     command.add_argument("evidence_file", type=Path, metavar="FILE", help="saved evidence")
+    command.add_argument("--save", type=Path, metavar="FILE", help="save the measurements here")
 
 
 def read_query_file(path: Path) -> str:

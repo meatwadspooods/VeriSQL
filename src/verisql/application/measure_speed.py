@@ -10,15 +10,18 @@ from verisql.domain.speed import NotMeasured, Observation, SpeedPolicy, Verdict
 
 type Replay = Callable[[Evidence], CheckedPair | NotProven]
 type RunExperiment = Callable[[Experiment], tuple[Observation, ...] | NotMeasured]
-type Finding = Verdict | NoExperiment | NotMeasured
 
 
 @dataclass(frozen=True)
 class MeasuredChange:
-    """A change that is proven, and what we found out about its speed."""
+    """A proven change, what we found out about its speed, and the times behind that."""
 
     pair: CheckedPair
-    finding: Finding
+    verdict: Verdict
+    observations: tuple[Observation, ...]
+
+
+type SpeedResult = MeasuredChange | NoExperiment | NotMeasured | NotProven
 
 
 @dataclass(frozen=True)
@@ -28,17 +31,14 @@ class MeasureSpeed:
     """Expensive, so it is called only if there is something to measure."""
     policy: SpeedPolicy
 
-    def measure(self, evidence: Evidence) -> MeasuredChange | NotProven:
+    def measure(self, evidence: Evidence) -> SpeedResult:
         pair = self.replay(evidence)
         if isinstance(pair, NotProven):
             return pair
-        return MeasuredChange(pair, self.find_out(pair))
-
-    def find_out(self, pair: CheckedPair) -> Finding:
         experiment = plan_experiment(pair)
         if isinstance(experiment, NoExperiment):
             return experiment
         observations = self.run_experiment(experiment)
         if isinstance(observations, NotMeasured):
             return observations
-        return self.policy.judge(experiment, observations)
+        return MeasuredChange(pair, self.policy.judge(experiment, observations), observations)

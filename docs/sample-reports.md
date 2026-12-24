@@ -291,6 +291,19 @@ experimental until someone outside the project reviews it.
 Next: you decide. Look up how many rows your query returns.
 ```
 
+### Saving the measurements
+
+With `--save FILE`, one of these lines follows the report. As with evidence, VeriSQL never replaces a file, and the exit status is 1 if nothing was saved. If the file exists already, VeriSQL says so before it starts to measure.
+
+```text
+Measurements saved. Keep the file private: it can confirm a guess about your query.
+Check it again with `verisql replay`, the evidence file, --speed and this file.
+```
+
+```text
+No measurements were saved, because there is no complete result.
+```
+
 ### 13. Only some sizes save time
 
 The rest of the report is like report 12.
@@ -369,4 +382,42 @@ Keep your original query. In a test table, the two queries gave different answer
 the Lean checker accepted the change.
 
 Next: please report this. It is a mistake in VeriSQL, not in your query.
+```
+
+## What `verisql replay --speed` says
+
+With `--speed FILE`, replay also works out the result again from saved measurements. If a file cannot be read, that is an error, as usual. If the evidence does not hold, it gives the same answers as without `--speed`. Otherwise it gives one of the reports 12 to 15, with the two differences shown in report 20, or report 21 or 22. The exit status is 1 after reports 15, 21 and 22.
+
+### 20. The result follows from the saved times
+
+These parts differ from report 12.
+
+```text
+Faster:    worked out again from saved times, in made-up tables on some computer
+
+What this does not tell you:
+- whether the saved times are real. The file is not signed, so nobody can check who
+  measured them, or when and where.
+```
+
+### 21. Measured with other rules
+
+```text
+Stale
+
+This version of VeriSQL cannot use these times. The file says that they were measured by
+other rules. The change itself is proven: the Lean checker accepted it just now.
+
+Next: run `verisql measure` again.
+```
+
+### 22. The times do not belong to the evidence
+
+```text
+Rejected
+
+Do not rely on these times. They do not belong to this evidence, or someone edited the
+file. The change itself is proven: the Lean checker accepted it just now.
+
+Next: run `verisql measure` again.
 ```

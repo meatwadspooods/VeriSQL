@@ -10,6 +10,8 @@ from verisql.domain.experiment import Experiment, Trial
 
 RESAMPLES = 5_000
 PROMISED_GAIN_MS = 1.0
+CLOCK_STEP_MS = 0.001
+HOUR_MS = 3_600_000.0  # far longer than any script may run
 OUTSIDE = RESAMPLES * 25 // 1_000  # on each side of the middle 95%
 
 
@@ -21,7 +23,9 @@ class PairedTimes:
     candidate_ms: float
 
     def __post_init__(self) -> None:
-        if not all(0 < time < float("inf") for time in (self.original_ms, self.candidate_ms)):
+        if not all(
+            CLOCK_STEP_MS <= time <= HOUR_MS for time in (self.original_ms, self.candidate_ms)
+        ):
             raise ValueError("A query cannot take this time.")
 
     @property
@@ -134,15 +138,19 @@ class SpeedPolicy:
 
 
 def require_complete(experiment: Experiment, observations: tuple[Observation, ...]) -> None:
+    if not is_complete(experiment, observations):
+        raise ValueError("The measurements of the experiment are not complete.")
+
+
+def is_complete(experiment: Experiment, observations: tuple[Observation, ...]) -> bool:
     """A missing table could be the one that saves nothing."""
     trials = tuple(observation.trial for observation in observations)
     expected = [experiment.pairs] * experiment.sessions
-    if (
-        not trials
-        or trials != experiment.trials
-        or any([len(session) for session in found.sessions] != expected for found in observations)
-    ):
-        raise ValueError("The measurements of the experiment are not complete.")
+    return (
+        bool(trials)
+        and trials == experiment.trials
+        and all([len(session) for session in found.sessions] == expected for found in observations)
+    )
 
 
 def estimate_by_size(

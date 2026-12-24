@@ -3,10 +3,11 @@
 from dataclasses import replace
 
 import pytest
+from made_up_times import always_saves
 from table_facts import HOLDINGS
 
 from verisql.adapters.sql_reader import read_query
-from verisql.application.measure_speed import Finding, MeasuredChange, MeasureSpeed
+from verisql.application.measure_speed import MeasuredChange, MeasureSpeed, SpeedResult
 from verisql.application.replay_evidence import Evidence
 from verisql.domain.binding import BoundQuery, bind_query
 from verisql.domain.experiment import Experiment, NoExperiment
@@ -15,7 +16,6 @@ from verisql.domain.rewrite import CheckedPair, NotProven
 from verisql.domain.speed import (
     NotMeasured,
     Observation,
-    PairedTimes,
     SavesTime,
     SpeedPolicy,
 )
@@ -33,13 +33,6 @@ def pair_for(text: str) -> CheckedPair:
 PAIR = pair_for("SELECT DISTINCT account_id, asset_id FROM demo.holdings")
 
 
-def always_saves(experiment: Experiment) -> tuple[Observation, ...]:
-    session = (PairedTimes(5, 1),) * experiment.pairs
-    return tuple(
-        Observation(trial, (session,) * experiment.sessions) for trial in experiment.trials
-    )
-
-
 def never_run(_experiment: Experiment) -> NotMeasured:
     raise AssertionError("The laboratory was used.")
 
@@ -55,7 +48,8 @@ def test_measures_an_anonymous_copy_of_a_change_that_still_holds() -> None:
 
     assert isinstance(result, MeasuredChange)
     assert result.pair == PAIR
-    assert isinstance(result.finding, SavesTime)
+    assert isinstance(result.verdict, SavesTime)
+    assert result.observations == always_saves(seen[0])
     assert seen[0].candidate.to_sql() == "SELECT c1, c2 FROM lab.example"
 
 
@@ -76,16 +70,14 @@ def test_says_when_there_is_nothing_to_measure() -> None:
     )
     pair = replace(PAIR, original=original, candidate=replace(original, repeats=Repeats.KEEP))
 
-    assert finding_of(pair, never_run) is NoExperiment.AT_MOST_ONE_ROW
+    assert result_for(pair, never_run) is NoExperiment.AT_MOST_ONE_ROW
 
 
 @pytest.mark.parametrize("problem", NotMeasured)
 def test_passes_on_why_nothing_was_measured(problem: NotMeasured) -> None:
-    assert finding_of(PAIR, lambda _experiment: problem) is problem
+    assert result_for(PAIR, lambda _experiment: problem) is problem
 
 
-def finding_of(pair: CheckedPair, run: object) -> Finding:
+def result_for(pair: CheckedPair, run: object) -> SpeedResult:
     use_case = MeasureSpeed(lambda _evidence: pair, run, SpeedPolicy())  # type: ignore[arg-type]
-    result = use_case.measure(EVIDENCE)
-    assert isinstance(result, MeasuredChange)
-    return result.finding
+    return use_case.measure(EVIDENCE)

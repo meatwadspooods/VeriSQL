@@ -1,5 +1,6 @@
 """Checks how evidence is written to a file and read again."""
 
+import hashlib
 import json
 import os
 import stat
@@ -8,7 +9,8 @@ from pathlib import Path
 import pytest
 from table_facts import HOLDINGS
 
-from verisql.adapters.evidence_file import EvidenceFileError, load_evidence, save_evidence
+from verisql.adapters.evidence_file import fingerprint, load_evidence, save_evidence
+from verisql.adapters.private_file import PrivateFileError, require_free_place
 from verisql.application.replay_evidence import Evidence
 
 EVIDENCE = Evidence("SELECT DISTINCT a", "SELECT a", HOLDINGS, '{"certificate":1}', "fingerprint")
@@ -41,7 +43,7 @@ def test_people_can_see_what_the_file_is_about(saved: Path) -> None:
 def test_q09_never_replaces_a_file(saved: Path) -> None:
     saved.write_text("precious")
 
-    with pytest.raises(EvidenceFileError, match="exists already"):
+    with pytest.raises(PrivateFileError, match="exists already"):
         save_evidence(saved, EVIDENCE)
 
     assert saved.read_text() == "precious"
@@ -52,17 +54,17 @@ def test_never_follows_a_link_that_leads_nowhere(tmp_path: Path) -> None:
     link = tmp_path / "evidence.json"
     link.symlink_to(tmp_path / "elsewhere.json")
 
-    with pytest.raises(EvidenceFileError, match="exists already"):
+    with pytest.raises(PrivateFileError, match="exists already"):
         save_evidence(link, EVIDENCE)
 
     assert list(tmp_path.iterdir()) == [link]
 
 
 def test_missing_folder_is_an_error_without_its_name(tmp_path: Path) -> None:
-    with pytest.raises(EvidenceFileError) as raised:
+    with pytest.raises(PrivateFileError) as raised:
         save_evidence(tmp_path / "missing" / "evidence.json", EVIDENCE)
 
-    assert str(raised.value) == "VeriSQL could not finish saving the evidence there."
+    assert str(raised.value) == "VeriSQL could not finish saving the file there."
 
 
 def test_file_is_complete_when_it_appears(
@@ -121,7 +123,7 @@ def test_refuses_text_that_it_would_not_write(saved: Path, piece: str, replaceme
     assert text.count(piece) == 1
     saved.write_text(text.replace(piece, replacement))
 
-    with pytest.raises(EvidenceFileError) as raised:
+    with pytest.raises(PrivateFileError) as raised:
         load_evidence(saved)
 
     assert str(raised.value) == NOT_OURS
@@ -134,7 +136,7 @@ def test_refuses_other_files(tmp_path: Path, content: bytes) -> None:
     path = tmp_path / "other.json"
     path.write_bytes(content)
 
-    with pytest.raises(EvidenceFileError) as raised:
+    with pytest.raises(PrivateFileError) as raised:
         load_evidence(path)
 
     assert str(raised.value) == NOT_OURS
@@ -145,22 +147,22 @@ def test_refuses_text_after_the_longest_file(
     saved: Path, monkeypatch: pytest.MonkeyPatch, too_long: int
 ) -> None:
     text = saved.read_text()
-    monkeypatch.setattr("verisql.adapters.evidence_file.LONGEST_FILE", len(text) - too_long)
+    monkeypatch.setattr("verisql.adapters.private_file.LONGEST_FILE", len(text) - too_long)
     saved.write_text(f"{text}{{}}")
 
-    with pytest.raises(EvidenceFileError, match="damaged"):
+    with pytest.raises(PrivateFileError, match="damaged"):
         load_evidence(saved)
 
 
 def test_reads_the_longest_file(saved: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     length = len(saved.read_text())
-    monkeypatch.setattr("verisql.adapters.evidence_file.LONGEST_FILE", length)
+    monkeypatch.setattr("verisql.adapters.private_file.LONGEST_FILE", length)
 
     assert load_evidence(saved) == EVIDENCE
 
 
 def test_missing_file_is_an_error_without_its_name(tmp_path: Path) -> None:
-    with pytest.raises(EvidenceFileError) as raised:
+    with pytest.raises(PrivateFileError) as raised:
         load_evidence(tmp_path / "missing.json")
 
     assert str(raised.value) == "The evidence file could not be read."
@@ -170,3 +172,28 @@ def test_file_is_plain_json(saved: Path) -> None:
     content = json.loads(saved.read_text())
 
     assert content["evidence"]["table"]["primary_key"]["columns"] == ["account_id", "asset_id"]
+
+
+def test_fingerprint_belongs_to_the_exact_file(saved: Path) -> None:
+    assert fingerprint(EVIDENCE) == hashlib.sha256(saved.read_bytes()).hexdigest()
+
+
+def test_finds_a_place_that_cannot_work_before_long_work(saved: Path) -> None:
+    link = saved.with_name("link.json")
+    link.symlink_to(saved.with_name("nowhere"))
+
+    for taken in (saved, link):
+        with pytest.raises(PrivateFileError, match="exists already"):
+            require_free_place(taken)
+    with pytest.raises(PrivateFileError, match="could not finish saving"):
+        require_free_place(saved.with_name("missing") / "speed.json")
+    require_free_place(saved.with_name("free.json"))
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="An administrator can write everywhere.")
+def test_folder_that_is_only_for_reading_is_no_place(tmp_path: Path) -> None:
+    folder = tmp_path / "closed"
+    folder.mkdir(mode=0o500)
+
+    with pytest.raises(PrivateFileError, match="could not finish saving"):
+        require_free_place(folder / "speed.json")

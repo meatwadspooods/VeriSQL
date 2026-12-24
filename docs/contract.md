@@ -126,6 +126,16 @@ VeriSQL does not recommend a change. It reports what it proved and what it measu
 
 A query that returns at most one row is not measured, because there are no repeated rows to look for. A query that uses more than 32 columns is not measured either.
 
+### Saving measurements
+
+`verisql measure --save FILE` keeps the measured times, and `verisql replay --speed FILE` works out the result from them again. The evidence file does not change.
+
+Only the times themselves are taken from the file. VeriSQL checks the proof again first, then plans the experiment again from it, and applies its own rules to the times. It rejects times that belong to other evidence, and a file with a missing, additional or different table. If another version of VeriSQL measured by other rules, the times are stale.
+
+**The file proves nothing about where the times come from.** It is not signed, so someone can invent times that fit together. The report says so.
+
+The file holds no name and no SQL, but it is private like the evidence file: it holds a fingerprint of the evidence, which can confirm a guess about the query.
+
 ## Decisions
 
 ### 1. Duplicate rows count

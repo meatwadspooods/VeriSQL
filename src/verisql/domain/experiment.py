@@ -11,6 +11,8 @@ from verisql.domain.binding import BoundQuery
 from verisql.domain.query import Query, TableName
 from verisql.domain.rewrite import CheckedPair
 
+RULES = 1
+"""The version of everything that decides a result: tables, SQL, server and policy."""
 LAB_TABLE = TableName("lab", "example")
 MATCHING_VALUE = 0  # stands for the number in WHERE
 MOST_INDEX_COLUMNS = 32  # PostgreSQL's limit
