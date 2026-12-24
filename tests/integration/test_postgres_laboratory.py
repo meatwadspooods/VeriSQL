@@ -11,9 +11,13 @@ from dataclasses import replace
 import pytest
 
 from verisql.adapters.postgres_laboratory import PostgresLaboratory
-from verisql.adapters.throwaway_container import ThrowawayContainer
+from verisql.adapters.throwaway_container import (
+    ContainerError,
+    ThrowawayContainer,
+    find_local_docker,
+)
 from verisql.domain.binding import BoundColumnEquals, BoundQuery, BoundTable
-from verisql.domain.experiment import Experiment
+from verisql.domain.experiment import FEW_MATCHES, Experiment, Trial, plan_experiment
 from verisql.domain.query import ColumnEquals, Repeats, TableName
 from verisql.domain.rewrite import CheckedPair
 from verisql.domain.speed import NotMeasured, Observation
@@ -27,7 +31,8 @@ def experiment(
     condition = None if filtered is None else BoundColumnEquals(filtered, 7)
     original = BoundQuery(table, Repeats.REMOVE, returned, condition)
     pair = CheckedPair(original, replace(original, repeats=Repeats.KEEP), "text", "checker")
-    whole = Experiment.of(pair)
+    whole = plan_experiment(pair)
+    assert isinstance(whole, Experiment)
     trials = tuple(trial for trial in whole.trials if trial.returned_rows == 1_000)
     return replace(whole, trials=trials, warm_ups=1, pairs=2)
 
@@ -37,7 +42,7 @@ ORDINARY = experiment(key=(0, 1), returned=(0, 1, 2), filtered=0)
 
 @pytest.fixture(scope="module")
 def container() -> Iterator[ThrowawayContainer]:
-    with ThrowawayContainer() as container:
+    with ThrowawayContainer(find_local_docker()) as container:
         yield container
 
 
@@ -66,9 +71,8 @@ def test_measures_every_shape_in_every_kind_of_table(
 
 
 def test_largest_size_produces_every_way_to_remove_repeats(container: ThrowawayContainer) -> None:
-    whole = Experiment.of(
-        CheckedPair(*bound_pair(), certificate="text", checker="checker"),
-    )
+    whole = plan_experiment(CheckedPair(*bound_pair(), certificate="text", checker="checker"))
+    assert isinstance(whole, Experiment)
     largest = tuple(trial for trial in whole.trials if trial.returned_rows == 100_000)
 
     observations = PostgresLaboratory(container).run(
@@ -141,13 +145,35 @@ def test_never_measures_a_wrong_experiment(
 
 
 def test_different_answers_win_over_an_earlier_problem(container: ThrowawayContainer) -> None:
-    """The first table has the wrong number of rows, and the last one gives different answers."""
-    first, *_, last = ORDINARY.trials
-    planned = replace(
-        without_key(ORDINARY), trials=(replace(first, returned_rows=10), replace(last))
-    )
+    """For this WHERE, the first table returns one row, and the last one returns repeated rows."""
+    planned = without_key(matching(1, ORDINARY))
+    first, last = (replace(planned, trials=(planned.trials[place],)) for place in (0, -1))
+    laboratory = PostgresLaboratory(container)
+
+    assert laboratory.run(first) is NotMeasured.WRONG_ROW_COUNT
+    assert laboratory.run(last) is NotMeasured.ANSWERS_DIFFER
+    both = replace(planned, trials=first.trials + last.trials)
+    assert laboratory.run(both) is NotMeasured.ANSWERS_DIFFER
+
+
+def test_other_number_of_columns_is_a_different_answer(container: ThrowawayContainer) -> None:
+    planned = with_candidate(columns=("c1", "c2"))
 
     assert PostgresLaboratory(container).run(planned) is NotMeasured.ANSWERS_DIFFER
+
+
+def test_table_has_the_planned_size_and_no_order(container: ThrowawayContainer) -> None:
+    PostgresLaboratory(container).run(replace(ORDINARY, trials=(Trial(FEW_MATCHES, 1_000),)))
+
+    printed = container.run_sql("SELECT c2 FROM lab.example ORDER BY ctid").split()
+
+    assert len(printed) == 10_000
+    assert printed != sorted(printed, key=int)
+
+
+def test_failed_script_stops_at_the_first_error(container: ThrowawayContainer) -> None:
+    with pytest.raises(ContainerError):
+        container.run_sql("SELECT missing; SELECT 1;")
 
 
 def test_container_is_closed_to_the_outside(container: ThrowawayContainer) -> None:
@@ -161,22 +187,28 @@ def test_container_is_closed_to_the_outside(container: ThrowawayContainer) -> No
 
 
 def test_container_is_gone_afterwards() -> None:
-    with ThrowawayContainer() as container:
+    with ThrowawayContainer(find_local_docker()) as container:
         assert inspect(container.name, "{{.State.Running}}") == "true"
 
-    assert inspect(container.name, "{{.State.Running}}") == ""
+    assert not exists(container.name)
+
+
+def exists(name: str) -> bool:
+    command = ["docker", "ps", "--all", "--quiet", "--filter", f"name={name}"]
+    return bool(subprocess.run(command, capture_output=True, check=True).stdout)
 
 
 def inspect(name: str, form: str) -> str:
     command = ["docker", "inspect", "--type", "container", "--format", form, name]
-    return subprocess.run(command, capture_output=True, text=True).stdout.strip()
+    return subprocess.run(command, capture_output=True, text=True, check=True).stdout.strip()
 
 
 WAIT_IN_CONTAINER = """
 import signal, sys
-from verisql.adapters.throwaway_container import ThrowawayContainer
-signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
-with ThrowawayContainer() as container:
+from verisql.adapters.throwaway_container import ThrowawayContainer, find_local_docker
+for number in (signal.SIGINT, signal.SIGTERM):
+    signal.signal(number, lambda *_: sys.exit(1))
+with ThrowawayContainer(find_local_docker()) as container:
     print(container.name, flush=True)
     container.run_sql("SELECT pg_sleep(60)")
 """
@@ -184,6 +216,7 @@ with ThrowawayContainer() as container:
 
 @pytest.mark.parametrize("stop", [signal.SIGINT, signal.SIGTERM])
 def test_stopping_halfway_removes_the_container(stop: signal.Signals) -> None:
+    """The program must turn both signals into an exit, as the command line does."""
     with subprocess.Popen(
         [sys.executable, "-c", WAIT_IN_CONTAINER],
         stdout=subprocess.PIPE,
@@ -198,4 +231,4 @@ def test_stopping_halfway_removes_the_container(stop: signal.Signals) -> None:
         running.wait(timeout=30)
 
     assert name
-    assert inspect(name, "{{.State.Running}}") == ""
+    assert not exists(name)

@@ -54,26 +54,40 @@ def filter_first(experiment: Experiment) -> Iterable[str]:
     return dict.fromkeys(names)
 
 
-def write_checks(experiment: Experiment, method: Method) -> str:
-    """Print the columns of both answers, how many rows differ, and both plans."""
-    original, candidate = experiment.original.to_sql(), experiment.candidate.to_sql()
-    explain = "EXPLAIN (ANALYZE, TIMING OFF, FORMAT JSON)"
-    parts = (
-        f"{original} \\gdesc",
-        f"{candidate} \\gdesc",
-        f"SELECT count(*) FROM (({original}) EXCEPT ALL ({candidate})) AS missing;",
-        f"SELECT count(*) FROM (({candidate}) EXCEPT ALL ({original})) AS added;",
-        f"SELECT count(*) FROM ({original}) AS answer;",
-        f"SELECT count(*) FROM ({candidate}) AS answer;",
-        f"{write_settings(method)}{explain} {original};",
-        f"{explain} {candidate};",
+def write_descriptions(experiment: Experiment) -> str:
+    """Print the names and types of the columns of both answers."""
+    return join_parts(
+        f"{experiment.original.to_sql()} \\gdesc", f"{experiment.candidate.to_sql()} \\gdesc"
     )
+
+
+def write_comparison(experiment: Experiment, method: Method) -> str:
+    """Print how many rows only one of the answers has, in one statement that cannot half fail."""
+    original, candidate = experiment.original.to_sql(), experiment.candidate.to_sql()
+    return f"""{write_settings(method)}SELECT count(*) FROM (
+    (({original}) EXCEPT ALL ({candidate})) UNION ALL (({candidate}) EXCEPT ALL ({original}))
+) AS different;
+"""
+
+
+def write_plans(experiment: Experiment, method: Method) -> str:
+    """Run both queries and print the steps that PostgreSQL took."""
+    explain = "EXPLAIN (ANALYZE, TIMING OFF, FORMAT JSON)"
+    return write_settings(method) + join_parts(
+        f"{explain} {experiment.original.to_sql()};", f"{explain} {experiment.candidate.to_sql()};"
+    )
+
+
+def join_parts(*parts: str) -> str:
     return f"\n\\echo '{SEPARATOR}'\n".join(parts) + "\n"
 
 
 def write_settings(method: Method) -> str:
     choices = "".join(f"SET enable_{step} = off;\n" for step in CHOOSE_METHOD[method])
-    return f"{choices}SET work_mem = '{MEMORY[method]}';\n"
+    # Parallel workers could help only one of the queries.
+    return (
+        f"{choices}SET work_mem = '{MEMORY[method]}';\nSET max_parallel_workers_per_gather = 0;\n"
+    )
 
 
 def write_timing(queries: Iterator[Query], method: Method) -> str:

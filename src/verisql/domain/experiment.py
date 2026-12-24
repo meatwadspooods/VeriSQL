@@ -6,7 +6,6 @@ way in which PostgreSQL can meet that shape, and none of them imitates the real 
 
 from dataclasses import dataclass, replace
 from enum import Enum, auto
-from typing import Self
 
 from verisql.domain.binding import BoundQuery
 from verisql.domain.query import Query, TableName
@@ -66,24 +65,39 @@ class Experiment:
     seed: int = 20261224
     """Decides which query of a pair runs first."""
 
-    @classmethod
-    def of(cls, pair: CheckedPair) -> Self:
-        """Only a proven change is worth measuring."""
-        if returns_at_most_one_row(pair.original):
-            raise ValueError("The query returns at most one row, so there is nothing to measure.")
-        original, candidate = without_names(pair.original), without_names(pair.candidate)
-        return cls(
-            original.to_query(),
-            candidate.to_query(),
-            columns=original.table.columns,
-            key=original.table.key_names,
-            trials=tuple(Trial(kind, size) for kind in kinds_for(original) for size in SIZES),
-        )
+
+class NoExperiment(Enum):
+    """Why there is nothing useful to measure."""
+
+    AT_MOST_ONE_ROW = auto()
+    TOO_MANY_COLUMNS = auto()  # no index can keep the rows sorted, so one table would be missing
 
 
-def returns_at_most_one_row(query: BoundQuery) -> bool:
-    """Whether WHERE fixes the whole primary key."""
+def plan_experiment(pair: CheckedPair) -> Experiment | NoExperiment:
+    original, candidate = pair.original, pair.candidate
+    if (original.table, original.filter) != (candidate.table, candidate.filter):
+        raise ValueError("Both queries of a pair must read the same rows.")  # new names hide this
+    if fixes_whole_key(original):
+        return NoExperiment.AT_MOST_ONE_ROW
+    if len(original.table.columns) > MOST_INDEX_COLUMNS:
+        return NoExperiment.TOO_MANY_COLUMNS
+    return build_experiment(without_names(original), without_names(candidate))
+
+
+def fixes_whole_key(query: BoundQuery) -> bool:
     return query.filter is not None and set(query.table.primary_key) == {query.filter.column}
+
+
+def build_experiment(original: BoundQuery, candidate: BoundQuery) -> Experiment:
+    # Without WHERE every row is returned, so no table can have few matches.
+    kinds = [kind for kind in KINDS if original.filter or kind != FEW_MATCHES]
+    return Experiment(
+        original.to_query(),
+        candidate.to_query(),
+        columns=original.table.columns,
+        key=original.table.key_names,
+        trials=tuple(Trial(kind, size) for kind in kinds for size in SIZES),
+    )
 
 
 def without_names(query: BoundQuery) -> BoundQuery:
@@ -92,12 +106,3 @@ def without_names(query: BoundQuery) -> BoundQuery:
     table = replace(query.table, name=LAB_TABLE, columns=columns)
     condition = query.filter and replace(query.filter, value=MATCHING_VALUE)
     return replace(query, table=table, filter=condition)
-
-
-def kinds_for(query: BoundQuery) -> tuple[TableKind, ...]:
-    impossible = set()
-    if query.filter is None:
-        impossible.add(FEW_MATCHES)  # every row is returned
-    if len(query.table.columns) > MOST_INDEX_COLUMNS:
-        impossible.add(PRESORTED)  # no index can keep the rows sorted by all columns
-    return tuple(kind for kind in KINDS if kind not in impossible)

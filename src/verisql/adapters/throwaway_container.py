@@ -6,6 +6,7 @@ shows up in a list of running programs.
 
 import subprocess
 import time
+from dataclasses import dataclass
 from types import TracebackType
 from typing import Self
 from uuid import uuid4
@@ -23,11 +24,11 @@ RUN_OPTIONS = (
     *("--tmpfs", "/var/lib/postgresql", "--shm-size", "256m"),
     # No password, because nobody can connect from outside the container.
     *("--env", "POSTGRES_HOST_AUTH_METHOD=trust"),
-    # Ends the server after 15 minutes, if a crash kept VeriSQL from removing it. On INT, unlike
+    # Ends the server within 15 minutes, if a crash kept VeriSQL from removing it. On INT, unlike
     # the default TERM, PostgreSQL does not wait for clients to leave.
     *("--entrypoint", "timeout"),
 )
-SERVER = ("--signal=INT", "--kill-after=30s", "15m", "docker-entrypoint.sh", "postgres")
+SERVER = ("--signal=INT", "--kill-after=30s", "870s", "docker-entrypoint.sh", "postgres")
 PSQL = ("psql", "--no-psqlrc", "--quiet", "--no-align", "--tuples-only", "--username=postgres")
 
 
@@ -35,12 +36,47 @@ class ContainerError(Exception):
     """The container cannot be used. This is a problem with the setup, not the query."""
 
 
+@dataclass(frozen=True)
+class LocalDocker:
+    """Docker on this computer. Every command names it, because the default can change."""
+
+    host: str
+
+    def run(self, arguments: tuple[str, ...], seconds: float, sent: str = "") -> tuple[int, str]:
+        return run_docker(("--host", self.host, *arguments), seconds, sent)
+
+
+def find_local_docker() -> LocalDocker:
+    command = ("context", "inspect", "--format", "{{.Endpoints.docker.Host}}")
+    status, host = run_docker(command, SHORT_SECONDS)
+    if status != 0 or not host.startswith("unix://"):
+        raise ContainerError("VeriSQL needs Docker on this computer. It uses no other computer.")
+    return LocalDocker(host.strip())
+
+
+def run_docker(arguments: tuple[str, ...], seconds: float, sent: str = "") -> tuple[int, str]:
+    try:
+        docker = subprocess.Popen(
+            ["docker", *arguments],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,  # it can repeat SQL
+            process_group=0,
+        )
+        status, output = finish(docker, sent.encode(), seconds)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise ContainerError("Docker did not answer. Check that it is running.") from error
+    return status, output.decode()
+
+
 class ThrowawayContainer:
-    def __init__(self) -> None:
+    def __init__(self, docker: LocalDocker) -> None:
+        self._docker = docker
         self.name = f"verisql_lab_{uuid4().hex}"
+        self.stayed_behind = False
+        """Whether it could not be removed. It then ends by itself within 15 minutes."""
 
     def __enter__(self) -> Self:
-        require_local_docker()
         try:
             self._start()
         except BaseException:
@@ -59,14 +95,14 @@ class ThrowawayContainer:
     def run_sql(self, script: str) -> str:
         """Run a script in a new session and return what it prints. Stop at the first error."""
         command = ("exec", "--interactive", self.name, *PSQL, "--set=ON_ERROR_STOP=1")
-        status, output = run_docker(command, SCRIPT_SECONDS, script)
+        status, output = self._docker.run(command, SCRIPT_SECONDS, script)
         if status != 0:
             raise ContainerError("PostgreSQL could not finish a script in the container.")
         return output
 
     def _start(self) -> None:
         command = ("run", "--name", self.name, *RUN_OPTIONS, IMAGE, *SERVER)
-        status, _ = run_docker(command, START_SECONDS)
+        status, _ = self._docker.run(command, START_SECONDS)
         if status != 0:
             raise ContainerError("Docker could not start PostgreSQL.")
         self._wait_until_ready()
@@ -75,32 +111,14 @@ class ThrowawayContainer:
         # Over TCP, because PostgreSQL's setup already answers on the local socket.
         command = ("exec", self.name, "pg_isready", "--quiet", "--host=127.0.0.1")
         end = time.monotonic() + READY_SECONDS
-        while run_docker(command, SHORT_SECONDS)[0] != 0:
+        while self._docker.run(command, SHORT_SECONDS)[0] != 0:
             if time.monotonic() > end:
                 raise ContainerError("PostgreSQL did not become ready in its container.")
             time.sleep(0.1)
 
     def _remove(self) -> None:
-        run_docker(("rm", "--force", "--volumes", self.name), SHORT_SECONDS)
-
-
-def require_local_docker() -> None:
-    command = ("context", "inspect", "--format", "{{.Endpoints.docker.Host}}")
-    status, host = run_docker(command, SHORT_SECONDS)
-    if status != 0 or not host.startswith("unix://"):
-        raise ContainerError("VeriSQL needs Docker on this computer. It uses no other computer.")
-
-
-def run_docker(arguments: tuple[str, ...], seconds: float, sent: str = "") -> tuple[int, str]:
-    try:
-        docker = subprocess.Popen(
-            ["docker", *arguments],
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,  # it can repeat SQL
-            process_group=0,
-        )
-        status, output = finish(docker, sent.encode(), seconds)
-    except (OSError, subprocess.TimeoutExpired) as error:
-        raise ContainerError("Docker did not answer. Check that it is running.") from error
-    return status, output.decode()
+        try:
+            status, _ = self._docker.run(("rm", "--force", "--volumes", self.name), SHORT_SECONDS)
+        except ContainerError:
+            status = 1
+        self.stayed_behind = status != 0

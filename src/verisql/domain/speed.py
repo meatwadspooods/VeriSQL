@@ -26,8 +26,8 @@ class Observation:
 
 
 class NotMeasured(Enum):
-    """Why an experiment has no times. The most serious reason comes first."""
+    """Why an experiment has no times."""
 
     ANSWERS_DIFFER = auto()  # the proof or VeriSQL is wrong
     WRONG_ROW_COUNT = auto()  # the table is not what the experiment asked for
-    OTHER_STEPS = auto()  # PostgreSQL did not remove repeats in the way that the table is for
+    OTHER_STEPS = auto()  # more differs than the way to remove repeats that the table is for
