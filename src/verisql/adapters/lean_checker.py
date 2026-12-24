@@ -4,10 +4,12 @@ Only this file creates a `CheckedPair`, and only for the checker's exact answer.
 is inconclusive. The checker and its proof are in lean/VeriSQL/Certificate.lean.
 """
 
+import hashlib
 import json
 import os
 import signal
 import subprocess
+from collections.abc import Iterator
 from contextlib import suppress
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -19,6 +21,9 @@ LEAN_PROJECT = Path(__file__).parents[3] / "lean"  # VeriSQL runs from a copy of
 PROGRAM = "verisql-check"
 # Not the rest, which can hold passwords or choose another version of Lean.
 NEEDED_BY_LAKE = ("PATH", "HOME", "ELAN_HOME")
+
+# The other files that decide what Lake builds.
+BUILD_SETTINGS = ("lakefile.toml", "lake-manifest.json", "lean-toolchain")
 
 # What the program prints, with its exit status. Lean exits with 1 when it crashes.
 ACCEPTED = (0, b"accepted\n")
@@ -63,7 +68,7 @@ class LeanChecker:
             raise CheckerError(NOT_READY)
 
     def ask(self, original: BoundQuery, candidate: BoundQuery) -> CheckedPair | NotProven:
-        certificate = write_certificate(original, candidate).encode()
+        certificate = write_certificate(original, candidate)
         try:
             checker = subprocess.Popen(
                 [self.project / ".lake" / "build" / "bin" / PROGRAM],
@@ -73,12 +78,27 @@ class LeanChecker:
                 stderr=subprocess.DEVNULL,
                 process_group=0,
             )
-            answer = finish(checker, certificate, self.time_limit)
+            answer = finish(checker, certificate.encode(), self.time_limit)
         except OSError, subprocess.TimeoutExpired:
             return NotProven.INCONCLUSIVE
         if answer == ACCEPTED:
-            return CheckedPair(original, candidate)
+            return CheckedPair(original, candidate, certificate, self.fingerprint())
         return NotProven.REJECTED if answer == REJECTED else NotProven.INCONCLUSIVE
+
+    def fingerprint(self) -> str:
+        """Identify the checker by its source, because the built program differs per machine."""
+        fingerprint = hashlib.sha256()
+        for path in sorted(self.find_sources()):
+            content = path.read_bytes()
+            name = path.relative_to(self.project).as_posix()
+            fingerprint.update(f"{name}\0{len(content)}\0".encode() + content)
+        return fingerprint.hexdigest()
+
+    def find_sources(self) -> Iterator[Path]:
+        yield from (self.project / name for name in BUILD_SETTINGS)
+        for path in self.project.rglob("*.lean"):
+            if ".lake" not in path.relative_to(self.project).parts:  # what Lake built
+                yield path
 
 
 def write_certificate(original: BoundQuery, candidate: BoundQuery) -> str:

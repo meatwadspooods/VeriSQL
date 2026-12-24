@@ -53,6 +53,10 @@ class CheckedPair:
 
     original: BoundQuery
     candidate: BoundQuery
+    certificate: str
+    """The exact text that the checker accepted."""
+    checker: str
+    """The fingerprint of the checker's source."""
 
 
 class NotProven(Enum):

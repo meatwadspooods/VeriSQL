@@ -57,7 +57,8 @@ The `holdings` table has the primary key `(account_id, asset_id)` and these two 
 | The query is supported, but part of the primary key is missing from the returned columns | No safe rewrite found |
 | The candidate is not exactly the original query with `DISTINCT` removed | Rejected |
 | The checker takes too long, crashes or gives an unreadable answer | Inconclusive |
-| The query, table or tools changed after the check | Stale |
+| The table changed during the check, or the table or the checker changed since the evidence was saved | Stale |
+| The parts of saved evidence do not belong together | Rejected |
 | PostgreSQL's results disagree with the proof | Quarantined: the rule is switched off until the cause is found |
 | The candidate is proven the same, but nobody has measured its speed | Proven the same, speed not measured |
 | The candidate is proven the same but not measurably faster | Equivalent, with no measured gain |
@@ -97,6 +98,14 @@ VeriSQL reads the table's details at the start of a new transaction. PostgreSQL 
 It reads them again after the check, in another new transaction on the same server, and compares everything. A table that changed and then changed back in between is not noticed, and neither is a change after the second reading.
 
 **Nobody else may change the test database while VeriSQL works.** A snapshot does not freeze everything. PostgreSQL shows a new child table even to a transaction that started earlier. VeriSQL reads the table's details again afterwards, in another new transaction, and reports `Stale` if they differ, but that is only an extra check. It cannot notice a change that was undone in between.
+
+### Saved evidence
+
+VeriSQL can save the evidence for a proven change in one JSON file: both queries, the table's details, the exact text that Lean accepted and the SHA-256 fingerprint of the checker's source. Only the owner of the file can read it, because it holds the query and table details. VeriSQL never replaces a file, and a file is either complete or not there.
+
+Replaying the evidence trusts none of these parts. VeriSQL reads both queries again, matches them with the saved table details, asks the Lean checker again and compares everything with the file. It accepts only a file that it would have written itself, character for character.
+
+**The file is not signed.** Someone who edits the table's details in a consistent way can make a file that holds together but describes no real table. So the report says whether VeriSQL looked at the real table. With `--check-table` it compares every detail with the table that has this name now, on the server it is connected to now. It cannot tell whether that is the same server as before.
 
 ## Decisions
 

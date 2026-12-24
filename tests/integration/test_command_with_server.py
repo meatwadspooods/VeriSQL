@@ -1,28 +1,37 @@
 """Runs the installed command against a real PostgreSQL server."""
 
+import copy
+import json
 import os
 import signal
 import subprocess
 import sys
 import time
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
 from shlex import quote
+from typing import Any
+from uuid import uuid4
 
 import pytest
 from psycopg import Connection
 from psycopg.rows import TupleRow
-from sample_reports import sample_report
+from sample_reports import sample_line_about_saving, sample_report
 
+from verisql.adapters.evidence_file import EvidenceFileError, load_evidence
 from verisql.adapters.lean_checker import LeanChecker
 from verisql.adapters.postgres_catalog import PostgresCatalog, connect
 from verisql.adapters.sql_reader import read_query
 from verisql.application.analyze_query import AnalyzeQuery
+from verisql.application.replay_evidence import ReplayEvidence
 from verisql.cli.main import main
 from verisql.domain.binding import BoundQuery
 from verisql.domain.query import TableName
 from verisql.domain.rewrite import CheckedPair, NotProven
 
+SAMPLE_4 = "SELECT DISTINCT account_id, asset_id, units FROM demo.holdings WHERE account_id = 7"
 VERISQL = Path(sys.executable).with_name("verisql")
 
 
@@ -44,7 +53,7 @@ def server_settings(provisioner: Connection[TupleRow], monkeypatch: pytest.Monke
         (3, "SELECT random() FROM demo.holdings"),
         (
             4,
-            "SELECT DISTINCT account_id, asset_id, units FROM demo.holdings WHERE account_id = 7",
+            SAMPLE_4,
         ),
     ],
 )
@@ -146,28 +155,36 @@ def test_checker_that_is_not_ready_is_an_error_with_the_fix(
     )
 
 
-@pytest.mark.usefixtures("server_settings")
-@pytest.mark.parametrize("stop", [signal.SIGINT, signal.SIGTERM, signal.SIGHUP])
-def test_stopping_the_command_also_stops_the_check(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stop: signal.Signals
-) -> None:
-    lake = tmp_path / "lake"  # stands in for a check that never ends
-    started, new = quote(str(tmp_path / "started")), quote(str(tmp_path / "new"))
-    lake.write_text(f"#!/bin/sh\necho $$ > {new}\n/bin/mv {new} {started}\nexec /bin/sleep 60\n")
+@pytest.fixture
+def check_that_never_ends(evidence: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Put a program that hangs in the place of Lake. It writes its number to this file."""
+    started, new = evidence.with_name("started"), evidence.with_name("new")
+    lake = evidence.with_name("lake")
+    lake.write_text(
+        f"#!/bin/sh\necho $$ > {quote(str(new))}\n"
+        f"/bin/mv {quote(str(new))} {quote(str(started))}\nexec /bin/sleep 60\n"
+    )
     lake.chmod(0o700)
-    monkeypatch.setenv("PATH", str(tmp_path))
-    (tmp_path / "query.sql").write_text(SAFE_QUERY)
+    monkeypatch.setenv("PATH", str(evidence.parent))
+    return started
 
+
+@pytest.mark.parametrize("stop", [signal.SIGINT, signal.SIGTERM, signal.SIGHUP])
+@pytest.mark.parametrize("command", [("analyze", "query.sql"), ("replay", "evidence.json")])
+def test_q09_stopping_the_command_also_stops_the_check(
+    check_that_never_ends: Path, command: tuple[str, str], stop: signal.Signals
+) -> None:
+    name, file = command
     with subprocess.Popen(
-        [VERISQL, "analyze", tmp_path / "query.sql"],
+        [VERISQL, name, check_that_never_ends.with_name(file)],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-    ) as command:
-        check = int(wait_for_text(tmp_path / "started"))
-        command.send_signal(stop)
-        output = command.communicate(timeout=30)
+    ) as running:
+        check = int(wait_for_text(check_that_never_ends))
+        running.send_signal(stop)
+        output = running.communicate(timeout=30)
 
-    assert (command.returncode, *output) == (128 + stop, b"", b"")
+    assert (running.returncode, *output) == (128 + stop, b"", b"")
     with pytest.raises(ProcessLookupError):
         os.kill(check, 0)
 
@@ -180,6 +197,96 @@ def wait_for_text(path: Path) -> str:
     return path.read_text()
 
 
+@pytest.fixture
+def evidence(server_settings: None, tmp_path: Path) -> Path:  # noqa: ARG001 - needs the server
+    """Evidence for sample report 4, saved by the command."""
+    path = tmp_path / "evidence.json"
+    (tmp_path / "query.sql").write_text(SAMPLE_4)
+
+    finished = run("analyze", tmp_path / "query.sql", "--save", path)
+
+    assert (finished.returncode, finished.stderr) == (0, "")
+    assert finished.stdout == f"{sample_report(4)}\n{sample_line_about_saving(1)}"
+    return path
+
+
+def test_saved_evidence_can_be_replayed_without_a_server(
+    evidence: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PGPORT", "1")
+
+    finished = run("replay", evidence)
+
+    assert (finished.returncode, finished.stdout, finished.stderr) == (0, sample_report(8), "")
+
+
+def test_replay_can_compare_the_table(evidence: Path, provisioner: Connection[TupleRow]) -> None:
+    finished = run("replay", evidence, "--check-table")
+    assert (finished.returncode, finished.stdout, finished.stderr) == (0, sample_report(9), "")
+
+    provisioner.execute("ALTER TABLE demo.holdings DROP CONSTRAINT holdings_pkey")
+
+    finished = run("replay", evidence, "--check-table")
+    assert (finished.returncode, finished.stdout, finished.stderr) == (1, sample_report(10), "")
+
+
+def test_q09_saving_twice_keeps_the_first_file(evidence: Path) -> None:
+    before = evidence.read_bytes()
+
+    finished = run("analyze", evidence.with_name("query.sql"), "--save", evidence)
+
+    assert (finished.returncode, finished.stdout) == (1, sample_report(4))
+    assert finished.stderr == (
+        "verisql: A file with this name exists already. Nothing was saved.\n"
+    )
+    assert evidence.read_bytes() == before
+
+
+def test_edited_evidence_never_proves_another_change(evidence: Path) -> None:
+    """Change one value at a time. The query uses every column, so every detail matters."""
+    replay = ReplayEvidence(read_query, PostgresCatalog().read_table, LeanChecker().ask)
+
+    def survives(text: str) -> bool:
+        path = evidence.with_name(f"{uuid4().hex}.json")
+        path.write_text(text)
+        try:
+            edited = load_evidence(path)
+        except EvidenceFileError:
+            return False
+        return not isinstance(replay.replay(edited), NotProven)
+
+    edits = list(edited_texts(evidence.read_text()))
+    with ThreadPoolExecutor(4) as pool:
+        survivors = list(pool.map(survives, edits))
+
+    assert len(edits) > 300
+    assert survives(evidence.read_text())
+    assert not any(survivors)
+
+
+def edited_texts(text: str) -> Iterator[str]:
+    content = json.loads(text)
+    values: list[object] = [None, True, False, 0, 1, "", "units", "SELECT units FROM demo.holdings"]
+    for path in paths_of(content):
+        for value in values:
+            edited = copy.deepcopy(content)
+            *parents, last = path
+            place = edited
+            for parent in parents:
+                place = place[parent]
+            if type(place[last]) is not type(value) or place[last] != value:
+                place[last] = value
+                yield json.dumps(edited, indent=2) + "\n"
+
+
+def paths_of(content: Any) -> Iterator[tuple[Any, ...]]:
+    places = content.items() if isinstance(content, dict) else enumerate(content)
+    for place, value in places:
+        yield (place,)
+        if isinstance(value, dict | list):
+            yield from ((place, *rest) for rest in paths_of(value))
+
+
 def report_on(folder: Path, text: str) -> str:
     finished = run_analyze(folder, text)
     assert (finished.returncode, finished.stderr) == (0, "")
@@ -189,7 +296,11 @@ def report_on(folder: Path, text: str) -> str:
 def run_analyze(folder: Path, text: str) -> subprocess.CompletedProcess[str]:
     query = folder / "query.sql"
     query.write_text(text)
-    return subprocess.run([VERISQL, "analyze", query], capture_output=True, text=True, timeout=60)
+    return run("analyze", query)
+
+
+def run(*arguments: str | Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run([VERISQL, *arguments], capture_output=True, text=True, timeout=60)
 
 
 @pytest.mark.usefixtures("server_settings")

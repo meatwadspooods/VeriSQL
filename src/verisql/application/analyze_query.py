@@ -20,7 +20,17 @@ from verisql.domain.table import TableFacts
 type ReadQuery = Callable[[str], Query | Unsupported]
 type ReadTable = Callable[[TableName], TableFacts | Unsupported]
 type CheckChange = Callable[[BoundQuery, BoundQuery], CheckedPair | NotProven]
-type Analysis = Unsupported | NoDistinct | KeyNotReturned | CheckedPair | NotProven
+
+
+@dataclass(frozen=True)
+class Proven:
+    """A checked pair, and the real table that it is proven for."""
+
+    pair: CheckedPair
+    table: TableFacts
+
+
+type Analysis = Unsupported | NoDistinct | KeyNotReturned | Proven | NotProven
 
 
 @dataclass(frozen=True)
@@ -40,16 +50,16 @@ class AnalyzeQuery:
         proposal = apply_rule(query, table)
         return self.verify(proposal, table) if isinstance(proposal, Candidate) else proposal
 
-    def verify(self, change: Candidate, table: TableFacts) -> CheckedPair | NotProven:
+    def verify(self, change: Candidate, table: TableFacts) -> Proven | NotProven:
         original = self.read_again(change.original, table)
         candidate = self.read_again(change.suggested, table)
         if original is None or candidate is None:
             return NotProven.REJECTED
         result = self.check_change(original, candidate)
+        if isinstance(result, NotProven):
+            return result
         # The proof is about the table as it was read, and it may have changed since.
-        if isinstance(result, CheckedPair) and self.read_table(table.name) != table:
-            return NotProven.STALE
-        return result
+        return Proven(result, table) if self.read_table(table.name) == table else NotProven.STALE
 
     def read_again(self, query: Query, table: TableFacts) -> BoundQuery | None:
         """Make sure that the SQL people will see means this query. Otherwise return nothing."""

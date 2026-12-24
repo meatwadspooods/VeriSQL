@@ -34,7 +34,7 @@ def without_distinct(query: Query) -> Query:
 def test_accepts_a_safe_change() -> None:
     pair = (bind(ORIGINAL), bind(without_distinct(ORIGINAL)))
 
-    assert LeanChecker().check(*pair) == CheckedPair(*pair)
+    assert isinstance(LeanChecker().check(*pair), CheckedPair)
 
 
 @pytest.mark.parametrize(
@@ -86,7 +86,7 @@ def lean_accepts(query: Query, table: TableFacts) -> bool:
     pair = (bind(query, table), bind(without_distinct(query), table))
     answer = LeanChecker().ask(*pair)  # asking Lake 315 times would be slow
     assert answer is not NotProven.INCONCLUSIVE
-    return answer == CheckedPair(*pair)
+    return isinstance(answer, CheckedPair)
 
 
 def python_accepts(query: Query, table: TableFacts) -> bool:
@@ -101,7 +101,7 @@ def copied_project(tmp_path: Path) -> Path:
 
 def test_changed_source_is_noticed(copied_project: Path) -> None:
     pair = (bind(ORIGINAL), bind(without_distinct(ORIGINAL)))
-    assert LeanChecker(copied_project).check(*pair) == CheckedPair(*pair)
+    assert isinstance(LeanChecker(copied_project).check(*pair), CheckedPair)
 
     with (copied_project / "VeriSQL" / "Query.lean").open("a") as source:
         source.write("-- changed\n")

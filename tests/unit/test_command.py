@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from verisql.cli.main import exit_status, main
+from verisql.cli.report import NOTHING_SAVED
 from verisql.domain.query import LONGEST_TEXT
 from verisql.domain.refusal import Reason, Unsupported
 from verisql.domain.rewrite import NotProven
@@ -130,3 +131,26 @@ def test_leaves_the_signal_handlers_as_they_were(tmp_path: Path) -> None:
         assert signal.getsignal(signal.SIGTERM) is signal.SIG_IGN
     finally:
         signal.signal(signal.SIGTERM, before)
+
+
+def test_replay_of_another_file_is_an_error(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    status = main(["replay", query_file(tmp_path, b"SELECT 1")])
+
+    output = capsys.readouterr()
+    assert (status, output.out) == (1, "")
+    assert output.err == (
+        "verisql: The evidence file is damaged, was edited or comes from another version of "
+        "VeriSQL.\n"
+    )
+
+
+def test_says_that_nothing_was_saved(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    evidence = tmp_path / "evidence.json"
+    query = query_file(tmp_path, b"SELECT random() FROM demo.holdings")
+
+    assert main(["analyze", query, "--save", str(evidence)]) == 0
+
+    assert capsys.readouterr().out.endswith(f"\n\n{NOTHING_SAVED}")
+    assert not evidence.exists()

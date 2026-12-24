@@ -26,6 +26,16 @@ After `make bootstrap` and `make build` (see below), put one query in a file and
 
 VeriSQL connects to the server that `psql` would use, for example with `PGHOST`, `PGDATABASE` and `PGUSER`. It needs PostgreSQL 19.0. It reads only what PostgreSQL knows about the table, never its rows, and it never runs your query. [Sample reports](docs/sample-reports.md) shows what it can answer. The exit status is 0 for an answer, 1 if VeriSQL could not finish or could not prove its suggestion, and 2 for a wrong command.
 
+To keep the evidence for a proven change, and to check it again later:
+
+```sh
+.venv/bin/verisql analyze query.sql --save evidence.json
+.venv/bin/verisql replay evidence.json                # needs no database
+.venv/bin/verisql replay evidence.json --check-table  # also compares the real table
+```
+
+The file holds your query and table details, so keep it private.
+
 ## Run the checks
 
 You need Python 3.15, Make, [elan](https://github.com/leanprover/elan) for Lean, and Docker with Compose. Docker must be running.

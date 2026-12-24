@@ -58,6 +58,8 @@ flowchart TD
 |Unknown syntax or metadata|Unsupported, with a source location and reason|Simplify the query or provide a fresh catalog.|
 |No applicable rule|No safe rewrite found|Keep the original. No proof failure is implied.|
 |Proof unavailable|Inconclusive|Inspect the failed check or replay the certificate.|
+|Proven, timing not measured|Proven the same, speed not measured|Decide, or save the evidence and replay it later.|
+|Saved evidence no longer matches|Stale or Rejected|Run the analysis again.|
 |Evidence conflicts|Quarantined|Block the rule version and preserve a minimal fixture.|
 |Verified, flat timing|Equivalent in model, no measured gain|Keep the original and retain the evidence.|
 |All gates pass|Candidate ready for review|Check assumptions and rerun on the target workload.|
@@ -337,16 +339,19 @@ Pin the Lean toolchain and library revisions. Build from a clean checkout. Inspe
 
 ### Replay inventory
 
+One JSON file holds the evidence, so no part can go missing or come from another run.
+
 ```text
-manifest.json       versions, identities, assumptions, status
-original.sql        private input bytes
-candidate.sql       exact proposed bytes
-catalog.json        resolved facts and relation identifiers
-certificate.json    decoded terms and key witness
-proof.json          checker verdict and theorem reference
-benchmark.json      samples, seed, settings and plan references
-report.md           human-readable decision
+format              version of the file's layout
+postgresql          version that the evidence covers
+evidence.original   query, as VeriSQL writes it
+evidence.candidate  exact proposed query
+evidence.table      every table detail that VeriSQL read
+evidence.certificate  exact text that the Lean checker accepted
+evidence.checker    fingerprint of the checker's source, settings and toolchain
 ```
+
+The file holds no verdict, because replay asks the checker again. Timing evidence joins it when VeriSQL measures speed.
 
 > Incident rule   A discrepant fixture becomes a permanent regression. Invalidate affected recommendations, notify pilot owners and require independent review before restoring the rule.
 
@@ -555,7 +560,7 @@ The solo developer owns implementation, fixtures and documentation. Seek a Lean 
 
 ## 19. First sprint and repository contract
 
-**A new contributor should be able to reproduce the problem before reading implementation details. All commands below are planned interfaces.**
+**A new contributor should be able to reproduce the problem before reading implementation details. The commands below exist.**
 
 ### First ten working sessions
 
@@ -574,8 +579,8 @@ make bootstrap
 make build
 make test
 make check
-verisql analyze --query samples/holdings.sql --fixture holdings
-verisql replay runs/example/manifest.json
+verisql analyze query.sql --save evidence.json
+verisql replay evidence.json --check-table
 ```
 
 ### Continuous integration

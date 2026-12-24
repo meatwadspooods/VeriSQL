@@ -2,7 +2,7 @@
 
 from collections.abc import Iterable
 
-from verisql.application.analyze_query import Analysis
+from verisql.application.analyze_query import Analysis, Proven
 from verisql.domain.query import Query
 from verisql.domain.refusal import Unsupported
 from verisql.domain.rewrite import CheckedPair, KeyNotReturned, NoDistinct, NotProven
@@ -86,7 +86,7 @@ Supported: yes
 Proven:    nothing, because the check did not finish
 Faster:    not measured
 
-Next: run the analysis again. If this happens again, please report it.
+Next: try again. If this happens again, please report it.
 """,
     NotProven.REJECTED: """\
 Rejected
@@ -102,17 +102,96 @@ Next: please report this. It is a mistake in VeriSQL, not in your query.
 }
 
 
+SAVED = """\
+Evidence saved. It holds your query and table details, so keep it private.
+Check it again with `verisql replay` and the name of the file.
+"""
+
+NOTHING_SAVED = """\
+No evidence was saved, because nothing was proven.
+"""
+
+HOLDS = """\
+Still proven the same
+
+The saved evidence holds for exactly this change.
+
+{change}
+
+Supported: yes
+Proven:    the Lean checker accepted the same change again
+Table:     not looked at
+Faster:    not measured
+
+This relies on the table details in the file. The file is not signed, so someone could
+have changed them. Add --check-table to compare them with your own table.
+
+The proof covers a simplified model of SQL, not PostgreSQL itself. It is
+experimental until someone outside the project reviews it.
+"""
+
+HOLDS_FOR_CURRENT_TABLE = """\
+Still proven the same
+
+The saved evidence holds for exactly this change.
+
+{change}
+
+Supported: yes
+Proven:    the Lean checker accepted the same change again
+Table:     the same today, on the server that VeriSQL is connected to now
+Faster:    not measured
+
+This relies on:
+- the primary key staying in place
+- nothing depending on the order of the rows, which VeriSQL cannot see
+
+The proof covers a simplified model of SQL, not PostgreSQL itself. It is
+experimental until someone outside the project reviews it.
+"""
+
+DOES_NOT_HOLD = {
+    NotProven.INCONCLUSIVE: NOT_PROVEN[NotProven.INCONCLUSIVE],
+    NotProven.STALE: """\
+Stale
+
+Do not rely on this evidence any more. The table or the Lean checker is not the same as
+when it was saved.
+
+Next: run `verisql analyze` again.
+""",
+    NotProven.REJECTED: """\
+Rejected
+
+Do not rely on this evidence. Its parts do not belong together, so someone may have edited
+the file.
+
+Next: run `verisql analyze` again.
+""",
+}
+
+
 def describe(analysis: Analysis) -> str:
     match analysis:
         case Unsupported(reason, place):
             return UNSUPPORTED.format(reason=reason.value, place=describe_place(place))
         case NoDistinct() | KeyNotReturned():
             return describe_no_rewrite(analysis)
-        case CheckedPair(original):
-            key = ", ".join(original.table.key_names)
-            return PROVEN.format(change=describe_change(analysis), key=key)
+        case Proven(pair):
+            key = ", ".join(pair.original.table.key_names)
+            return PROVEN.format(change=describe_change(pair), key=key)
         case NotProven():
             return NOT_PROVEN[analysis]
+
+
+def describe_replay(result: CheckedPair | Proven | NotProven) -> str:
+    match result:
+        case CheckedPair():
+            return HOLDS.format(change=describe_change(result))
+        case Proven(pair):
+            return HOLDS_FOR_CURRENT_TABLE.format(change=describe_change(pair))
+        case NotProven():
+            return DOES_NOT_HOLD[result]
 
 
 def describe_place(place: int | str) -> str:

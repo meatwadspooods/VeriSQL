@@ -9,7 +9,12 @@ from pathlib import Path
 import pytest
 from table_facts import HOLDINGS
 
-from verisql.adapters.lean_checker import CheckerError, LeanChecker, write_certificate
+from verisql.adapters.lean_checker import (
+    BUILD_SETTINGS,
+    CheckerError,
+    LeanChecker,
+    write_certificate,
+)
 from verisql.domain.binding import BoundQuery, bind_query
 from verisql.domain.query import ColumnEquals, Query, Repeats
 from verisql.domain.rewrite import CheckedPair, NotProven
@@ -40,6 +45,8 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """An empty Lean project, with a Lake that finds everything up to date."""
     monkeypatch.setenv("PATH", str(tmp_path))
     write_script(tmp_path / "lake", UP_TO_DATE)
+    for name in BUILD_SETTINGS:
+        (tmp_path / name).touch()
     return tmp_path
 
 
@@ -56,7 +63,6 @@ def write_script(path: Path, body: str) -> None:
 @pytest.mark.parametrize(
     ("body", "expected"),
     [
-        ("echo accepted", CheckedPair(ORIGINAL, CANDIDATE)),
         ("echo rejected; exit 3", NotProven.REJECTED),
         ("echo unreadable; exit 4", NotProven.INCONCLUSIVE),
         pytest.param("echo accepted; exit 1", NotProven.INCONCLUSIVE, id="crash after the answer"),
@@ -72,12 +78,21 @@ def write_script(path: Path, body: str) -> None:
         pytest.param("printf '\\377'", NotProven.INCONCLUSIVE, id="not text"),
     ],
 )
-def test_only_the_exact_answer_counts(
-    project: Path, body: str, expected: CheckedPair | NotProven
+def test_anything_but_the_exact_answer_proves_nothing(
+    project: Path, body: str, expected: NotProven
 ) -> None:
     write_script(project / CHECKER, body)
 
     assert LeanChecker(project).check(ORIGINAL, CANDIDATE) == expected
+
+
+def test_pair_holds_what_the_checker_accepted(project: Path) -> None:
+    write_script(project / CHECKER, "echo accepted")
+    checker = LeanChecker(project)
+
+    assert checker.check(ORIGINAL, CANDIDATE) == CheckedPair(
+        ORIGINAL, CANDIDATE, write_certificate(ORIGINAL, CANDIDATE), checker.fingerprint()
+    )
 
 
 def test_checker_that_cannot_start_is_inconclusive(project: Path) -> None:
@@ -186,3 +201,50 @@ def creates_or_renames_a_checked_pair(node: ast.AST) -> bool:
     if isinstance(node, ast.alias):
         return node.name == "CheckedPair" and node.asname is not None
     return isinstance(node, ast.Call) and "CheckedPair" in ast.unparse(node.func)
+
+
+SOURCES = (
+    "Main.lean",
+    "VeriSQL/Query.lean",
+    "lakefile.toml",
+    "lake-manifest.json",
+    "lean-toolchain",
+)
+
+
+@pytest.fixture
+def sources(tmp_path: Path) -> Path:
+    for name in SOURCES:
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).write_text(f"content of {name}")
+    return tmp_path
+
+
+@pytest.mark.parametrize("name", SOURCES)
+def test_fingerprint_changes_with_every_source(sources: Path, name: str) -> None:
+    before = LeanChecker(sources).fingerprint()
+
+    (sources / name).write_text("changed")
+
+    assert LeanChecker(sources).fingerprint() != before
+
+
+def test_fingerprint_notices_a_moved_or_new_source(sources: Path) -> None:
+    fingerprints = {LeanChecker(sources).fingerprint()}
+    (sources / "Main.lean").rename(sources / "Other.lean")
+    fingerprints.add(LeanChecker(sources).fingerprint())
+    (sources / "Main.lean").write_text("")
+    fingerprints.add(LeanChecker(sources).fingerprint())
+
+    assert len(fingerprints) == 3
+
+
+def test_fingerprint_is_the_same_on_another_machine(sources: Path) -> None:
+    """What Lean builds there and what the folder is called make no difference."""
+    before = LeanChecker(sources).fingerprint()
+    (sources / ".lake" / "build").mkdir(parents=True)
+    (sources / ".lake" / "build" / "Built.lean").write_text("built")
+    (sources / "README.md").write_text("explanation")
+
+    assert LeanChecker(sources).fingerprint() == before
+    assert LeanChecker(sources.rename(sources.with_name("elsewhere"))).fingerprint() == before

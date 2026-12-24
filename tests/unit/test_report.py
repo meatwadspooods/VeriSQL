@@ -1,10 +1,11 @@
 """Compares what VeriSQL tells people with docs/sample-reports.md."""
 
 import pytest
-from sample_reports import sample_report
+import table_facts
+from sample_reports import sample_line_about_saving, sample_report
 
-from verisql.application.analyze_query import Analysis
-from verisql.cli.report import describe
+from verisql.application.analyze_query import Analysis, Proven
+from verisql.cli.report import NOTHING_SAVED, SAVED, describe, describe_replay
 from verisql.domain.binding import BoundColumnEquals, BoundQuery, BoundTable
 from verisql.domain.query import ColumnEquals, Query, Repeats, TableName
 from verisql.domain.refusal import Reason, Unsupported
@@ -19,6 +20,11 @@ def holdings_of_account_7(repeats: Repeats) -> BoundQuery:
     return BoundQuery(table, repeats, columns=(0, 1, 2), filter=BoundColumnEquals(0, 7))
 
 
+PAIR = CheckedPair(
+    holdings_of_account_7(Repeats.REMOVE), holdings_of_account_7(Repeats.KEEP), "text", "checker"
+)
+
+
 @pytest.mark.parametrize(
     ("number", "analysis"),
     [
@@ -28,10 +34,7 @@ def holdings_of_account_7(repeats: Repeats) -> BoundQuery:
         ),
         (2, NoDistinct(Query(Repeats.KEEP, ("units",), HOLDINGS, ACCOUNT_7))),
         (3, Unsupported(Reason.NOT_IN_SUPPORTED_FORM, 14)),
-        (
-            4,
-            CheckedPair(holdings_of_account_7(Repeats.REMOVE), holdings_of_account_7(Repeats.KEEP)),
-        ),
+        (4, Proven(PAIR, table_facts.HOLDINGS)),
         (5, NotProven.STALE),
         (6, NotProven.INCONCLUSIVE),
         (7, NotProven.REJECTED),
@@ -39,6 +42,26 @@ def holdings_of_account_7(repeats: Repeats) -> BoundQuery:
 )
 def test_report_matches_its_sample(number: int, analysis: Analysis) -> None:
     assert describe(analysis) == sample_report(number)
+
+
+@pytest.mark.parametrize(
+    ("number", "result"),
+    [
+        (6, NotProven.INCONCLUSIVE),
+        (8, PAIR),
+        (9, Proven(PAIR, table_facts.HOLDINGS)),
+        (10, NotProven.STALE),
+        (11, NotProven.REJECTED),
+    ],
+)
+def test_replay_report_matches_its_sample(
+    number: int, result: CheckedPair | Proven | NotProven
+) -> None:
+    assert describe_replay(result) == sample_report(number)
+
+
+def test_lines_about_saving_match_their_samples() -> None:
+    assert (sample_line_about_saving(1), sample_line_about_saving(2)) == (SAVED, NOTHING_SAVED)
 
 
 def test_names_every_missing_key_column() -> None:

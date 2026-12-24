@@ -7,7 +7,7 @@ import pytest
 from table_facts import HOLDINGS, KEY
 
 from verisql.adapters.sql_reader import read_query
-from verisql.application.analyze_query import AnalyzeQuery
+from verisql.application.analyze_query import AnalyzeQuery, Proven
 from verisql.domain.binding import BoundQuery, bind_query
 from verisql.domain.query import Query, Repeats, TableName
 from verisql.domain.refusal import Reason, Unsupported
@@ -19,13 +19,17 @@ SAFE_QUERY = "SELECT DISTINCT account_id, asset_id FROM demo.holdings"
 MISSING = Unsupported(Reason.TABLE_NOT_FOUND, "demo.holdings")
 
 
+def accept(original: BoundQuery, candidate: BoundQuery) -> CheckedPair:
+    return CheckedPair(original, candidate, certificate="text", checker="fingerprint")
+
+
 @dataclass
 class FakeWorld:
     """A table and a checker that write down in which order they are used."""
 
     tables: list[TableFacts | Unsupported]
     """What each reading of the table finds. The last one is repeated."""
-    answer: Callable[[BoundQuery, BoundQuery], CheckedPair | NotProven] = CheckedPair
+    answer: Callable[[BoundQuery, BoundQuery], CheckedPair | NotProven] = accept
     steps: list[object] = field(default_factory=list)
 
     def read_table(self, name: TableName) -> TableFacts | Unsupported:
@@ -50,7 +54,7 @@ def test_change_is_proven_when_the_checker_accepts_it_and_the_table_stays_the_sa
     world = FakeWorld([HOLDINGS])
     pair = (bound(Repeats.REMOVE), bound(Repeats.KEEP))
 
-    assert world.analyze(SAFE_QUERY) == CheckedPair(*pair)
+    assert world.analyze(SAFE_QUERY) == Proven(accept(*pair), HOLDINGS)
     assert world.steps == [HOLDINGS.name, pair, HOLDINGS.name]
 
 
@@ -106,8 +110,8 @@ def test_finds_a_key_that_is_not_made_of_the_first_columns() -> None:
         "SELECT DISTINCT account_id, asset_id, units FROM demo.holdings"
     )
 
-    assert isinstance(result, CheckedPair)
-    assert result.original.table.key_names == ("units", "asset_id")
+    assert isinstance(result, Proven)
+    assert result.pair.original.table.key_names == ("units", "asset_id")
 
 
 def test_without_a_suggestion_nothing_is_checked() -> None:

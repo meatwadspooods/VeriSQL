@@ -127,7 +127,7 @@ Supported: yes
 Proven:    nothing, because the check did not finish
 Faster:    not measured
 
-Next: run the analysis again. If this happens again, please report it.
+Next: try again. If this happens again, please report it.
 ```
 
 ### 7. The suggestion was wrong
@@ -146,17 +146,90 @@ Faster:    not measured
 Next: please report this. It is a mistake in VeriSQL, not in your query.
 ```
 
-## What it will say later
+### Saving the evidence
 
-This is written by hand, so the wording can be agreed before the code exists.
+With `--save FILE`, one of these lines follows the report. VeriSQL never replaces a file that exists.
 
-### 8. Saved evidence that still holds
+```text
+Evidence saved. It holds your query and table details, so keep it private.
+Check it again with `verisql replay` and the name of the file.
+```
+
+```text
+No evidence was saved, because nothing was proven.
+```
+
+## What `verisql replay` says
+
+It works everything out again from a saved file and asks the Lean checker again. Report 6 is also possible here. After reports 8 and 9 the exit status is 0. After the others, or when VeriSQL cannot finish, it is 1.
+
+### 8. The evidence holds, without looking at the table
 
 ```text
 Still proven the same
 
-VeriSQL worked everything out again from the saved evidence, and the Lean checker
-accepted the same change.
+The saved evidence holds for exactly this change.
 
-Table: not looked at. Add --check-table to compare it with the table as it is now.
+  - SELECT DISTINCT account_id, asset_id, units
+  + SELECT account_id, asset_id, units
+    FROM demo.holdings
+    WHERE account_id = 7
+
+Supported: yes
+Proven:    the Lean checker accepted the same change again
+Table:     not looked at
+Faster:    not measured
+
+This relies on the table details in the file. The file is not signed, so someone could
+have changed them. Add --check-table to compare them with your own table.
+
+The proof covers a simplified model of SQL, not PostgreSQL itself. It is
+experimental until someone outside the project reviews it.
+```
+
+### 9. The evidence holds, and the table is the same
+
+```text
+Still proven the same
+
+The saved evidence holds for exactly this change.
+
+  - SELECT DISTINCT account_id, asset_id, units
+  + SELECT account_id, asset_id, units
+    FROM demo.holdings
+    WHERE account_id = 7
+
+Supported: yes
+Proven:    the Lean checker accepted the same change again
+Table:     the same today, on the server that VeriSQL is connected to now
+Faster:    not measured
+
+This relies on:
+- the primary key staying in place
+- nothing depending on the order of the rows, which VeriSQL cannot see
+
+The proof covers a simplified model of SQL, not PostgreSQL itself. It is
+experimental until someone outside the project reviews it.
+```
+
+### 10. The table or the checker changed
+
+```text
+Stale
+
+Do not rely on this evidence any more. The table or the Lean checker is not the same as
+when it was saved.
+
+Next: run `verisql analyze` again.
+```
+
+### 11. The evidence does not add up
+
+```text
+Rejected
+
+Do not rely on this evidence. Its parts do not belong together, so someone may have edited
+the file.
+
+Next: run `verisql analyze` again.
 ```
