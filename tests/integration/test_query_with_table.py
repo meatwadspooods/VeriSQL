@@ -12,7 +12,7 @@ from result_comparison import compare_results, fetch_result
 from verisql.adapters.postgres_catalog import read_table_facts
 from verisql.adapters.sql_reader import read_query
 from verisql.domain.binding import BoundColumnEquals, BoundQuery, BoundTable, bind_query
-from verisql.domain.query import Query, Repeats, TableName
+from verisql.domain.query import SPECIAL_WORDS, Query, Repeats, TableName
 from verisql.domain.refusal import Reason, Unsupported
 from verisql.domain.table import TableFacts
 
@@ -68,6 +68,16 @@ def test_binds_real_columns_to_the_right_positions(
         columns=(1, 0),
         filter=BoundColumnEquals(2, 7),
     )
+
+
+def test_special_words_are_the_ones_postgresql_puts_in_quotes(
+    connection: Connection[TupleRow],
+) -> None:
+    quoted = connection.execute(
+        "SELECT word FROM pg_get_keywords() WHERE quote_ident(word) <> word"
+    ).fetchall()
+
+    assert {word for (word,) in quoted} == SPECIAL_WORDS
 
 
 def test_every_special_word_is_refused_or_names_its_column(

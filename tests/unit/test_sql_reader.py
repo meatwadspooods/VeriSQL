@@ -6,9 +6,9 @@ from hypothesis import strategies as st
 
 from verisql.adapters.sql_reader import read_query
 from verisql.domain.query import (
-    KEYWORDS,
     LARGEST_INTEGER,
     LONGEST_TEXT,
+    SPECIAL_WORDS,
     ColumnEquals,
     Query,
     Repeats,
@@ -85,6 +85,8 @@ def test_reads_supported_query(text: str, query: Query) -> None:
         ("SELECT 1 FROM demo.t", 8),
         (f"SELECT {'1' * 64} FROM demo.t", 8),
         ("SELECT ALL a FROM demo.t", 8),
+        ("SELECT a, user FROM demo.t", 11),  # the current login, not a column
+        ("SELECT a FROM demo.order", 20),
         ("SELECT DISTINCT ON (a) a FROM demo.t", 17),
         ("SELECT a FROM ONLY demo.t", 15),
         ("SELECT a FROM demo.t x", 22),
@@ -176,7 +178,7 @@ def test_refuses_query_that_is_too_long_once_rewritten() -> None:
 
 
 names = st.from_regex(r"[a-z_][a-z0-9_]{0,62}", fullmatch=True).filter(
-    lambda name: name not in KEYWORDS
+    lambda name: name not in SPECIAL_WORDS
 )
 queries = st.builds(
     Query,
@@ -200,7 +202,7 @@ def test_layout_does_not_change_the_query(query: Query, data: st.DataObject) -> 
 
 
 def change_case(word: str, data: st.DataObject) -> str:
-    if word.lower() not in KEYWORDS:
+    if word.lower() not in SPECIAL_WORDS:
         return word
     return "".join(data.draw(st.sampled_from([letter, letter.lower()])) for letter in word)
 

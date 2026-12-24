@@ -12,6 +12,7 @@ from psycopg.rows import TupleRow
 from psycopg.types.json import set_json_loads
 
 from verisql.adapters.postgres_catalog import CatalogError, read_table_facts
+from verisql.domain import query
 from verisql.domain.query import TableName
 from verisql.domain.refusal import Reason, Unsupported
 from verisql.domain.table import ColumnFacts, PrimaryKeyFacts, TableFacts, find_table_refusal
@@ -45,6 +46,12 @@ USE_AN_EXPRESSION_IN_THE_KEY = """
     CREATE UNIQUE INDEX with_expression ON demo.example (id, (part + 0));
     UPDATE pg_constraint SET conkey = '{1,0}', conindid = 'demo.with_expression'::regclass
     WHERE conname = 'example_pkey';
+"""
+USE_AN_INDEX_THAT_SKIPS_ROWS = """
+    CREATE TABLE demo.example (id integer PRIMARY KEY);
+    CREATE UNIQUE INDEX partial ON demo.example (id) WHERE id > 0;
+    UPDATE pg_index SET indisprimary = true WHERE indexrelid = 'demo.partial'::regclass;
+    UPDATE pg_constraint SET conindid = 'demo.partial'::regclass WHERE conname = 'example_pkey';
 """
 MARK_KEY_INDEX_AS_NOT_VALID = """
     CREATE TABLE demo.example (id integer PRIMARY KEY);
@@ -175,17 +182,19 @@ def test_notices_column_that_could_hold_null(
     assert facts.columns == (replace(INTEGER, is_required=False),)
 
 
-@pytest.mark.parametrize("name", [TableName("user", "example"), TableName("demo", "user")])
+@pytest.mark.parametrize("name", [("user", "example"), ("demo", "user")])
 def test_notices_table_name_that_needs_quotes(
-    provisioner: Connection[TupleRow], name: TableName
+    provisioner: Connection[TupleRow], monkeypatch: pytest.MonkeyPatch, name: tuple[str, str]
 ) -> None:
+    # VeriSQL refuses these names by itself. PostgreSQL still decides if a word is ever missing.
+    monkeypatch.setattr(query, "SPECIAL_WORDS", frozenset())
     create = """
         CREATE SCHEMA "user";
         CREATE TABLE "user".example (id integer PRIMARY KEY);
         CREATE TABLE demo."user" (id integer PRIMARY KEY);
     """
     with set_up(provisioner, create, 'DROP SCHEMA "user" CASCADE'):
-        facts = read_table_facts(provisioner, name)
+        facts = read_table_facts(provisioner, TableName(*name))
 
     assert isinstance(facts, TableFacts)
     assert not facts.works_unquoted
@@ -306,6 +315,9 @@ def test_accepts_table_despite_other_tables(provisioner: Connection[TupleRow]) -
             USE_AN_EXPRESSION_IN_THE_KEY, Reason.KEY_NOT_CHECKED, id="key with an expression"
         ),
         pytest.param(MARK_KEY_INDEX_AS_NOT_VALID, Reason.KEY_NOT_CHECKED, id="key index not valid"),
+        pytest.param(
+            USE_AN_INDEX_THAT_SKIPS_ROWS, Reason.KEY_NOT_CHECKED, id="key index skips rows"
+        ),
     ],
 )
 def test_refuses_unsupported_table(
@@ -314,6 +326,20 @@ def test_refuses_unsupported_table(
     provisioner.execute(definition)
 
     assert refusal_of(provisioner, EXAMPLE) == Unsupported(reason, "demo.example")
+
+
+@pytest.mark.parametrize(
+    "property", ["indisunique", "indisprimary", "indimmediate", "indisready", "indislive"]
+)
+def test_refuses_key_whose_index_does_not_enforce_it(
+    provisioner: Connection[TupleRow], property: LiteralString
+) -> None:
+    provisioner.execute(f"""
+        CREATE TABLE demo.example (id integer PRIMARY KEY);
+        UPDATE pg_index SET {property} = false WHERE indexrelid = 'demo.example_pkey'::regclass;
+    """)
+
+    assert refusal_of(provisioner, EXAMPLE) == Unsupported(Reason.KEY_NOT_CHECKED, "demo.example")
 
 
 @pytest.mark.parametrize("kind", ["STORED", "VIRTUAL"])

@@ -78,6 +78,12 @@ SELECT
                 WHERE index.indexrelid = key.conindid
                     AND index.indrelid = key.conrelid
                     AND index.indisvalid
+                    AND index.indisunique
+                    AND index.indisprimary
+                    AND index.indimmediate
+                    AND index.indisready
+                    AND index.indislive
+                    AND index.indpred IS NULL  -- a condition would leave rows out
                     -- the index counts from 0 and lists its INCLUDE columns last
                     AND (index.indkey::int2[])[0:index.indnkeyatts - 1] = key.conkey
             ),
