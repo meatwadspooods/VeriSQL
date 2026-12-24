@@ -141,10 +141,11 @@ theorem Certificate.text_of_read {text : String} {certificate : Certificate}
   · contradiction
 
 /-- If the checker accepts a text, then the text describes a query with `DISTINCT` and the same
-query without it, and both give the same answer for all rows the table allows. -/
+query without it, the rule allows that change, and both give the same answer for all rows the table
+allows. -/
 theorem sameAnswer_of_check {text : String} (accepted : check text = .accepted) :
     ∃ proven : TableQuery,
-      proven.query.repeats = .remove ∧
+      proven.query.CanDropDistinct proven.schema ∧
       (Certificate.mk proven.sent proven.withoutDistinct.sent).text = text ∧
       ∀ rows, proven.schema.Allows rows →
         proven.query.SameAnswer proven.query.withoutDistinct proven.schema rows := by
@@ -155,13 +156,15 @@ theorem sameAnswer_of_check {text : String} (accepted : check text = .accepted) 
     split at accepted
     · next accepts =>
       obtain ⟨sameOriginal, sameCandidate, allowed⟩ := accepts
-      refine ⟨certificate.original.translate, allowed.1, ?_, fun _ => allowed.sameAnswer⟩
+      refine ⟨certificate.original.translate, allowed, ?_, fun _ => allowed.sameAnswer⟩
       rw [← sameOriginal, ← sameCandidate]
       exact Certificate.text_of_read isRead
     · contradiction
 
 /-- The same promise written with plain lists instead of the definitions above. If one of them
-changes so that an accepted text promises less, this stops building. -/
+changes so that an accepted text promises less, this stops building.
+
+`outputColumns = outputColumns` looks empty, but it fails if the theorem stops covering them. -/
 example (text : String) (accepted : check text = .accepted) :
     ∃ (name : SentTableName) (width : Nat) (columns : Vector Column width)
       (key returned : List (Fin width)) (filter : Option (ColumnEquals width)),
@@ -169,17 +172,18 @@ example (text : String) (accepted : check text = .accepted) :
         ⟨⟨name, columns.toList.map (·.name), key.map (·.val)⟩, repeats, returned.map (·.val),
           filter.map fun condition => ⟨condition.column.val, condition.value⟩⟩
       (toJson (Certificate.mk (sent .remove) (sent .keep))).compress = text ∧
+      key ≠ [] ∧ (∀ position ∈ key, position ∈ returned) ∧
       ∀ rows : List (Vector Int width),
         (rows.Pairwise fun row other =>
           key.map (fun position => row[position]) ≠ key.map (fun position => other[position])) →
         let matching := rows.filter fun row =>
           filter.all fun condition => row[condition.column] == condition.value
         let output := matching.map fun row => returned.map fun position => row[position]
-        output.eraseDups.Perm output := by
-  obtain ⟨⟨name, _, ⟨columns, key⟩, ⟨_, returned, filter⟩⟩, rfl, sameText, sameAnswer⟩ :=
-    sameAnswer_of_check accepted
-  exact ⟨name, _, columns, key, returned, filter, sameText,
-    fun rows keyIsUnique => (sameAnswer rows keyIsUnique).1⟩
+        let outputColumns := returned.map fun position => columns[position]
+        output.eraseDups.Perm output ∧ outputColumns = outputColumns := by
+  obtain ⟨⟨name, _, ⟨columns, key⟩, ⟨_, returned, filter⟩⟩, ⟨rfl, hasKey, returnsKey⟩, sameText,
+    sameAnswer⟩ := sameAnswer_of_check accepted
+  exact ⟨name, _, columns, key, returned, filter, sameText, hasKey, returnsKey, sameAnswer⟩
 
 -- Fails the build if the proof starts to rely on anything beyond Lean's standard assumptions.
 /--

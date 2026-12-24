@@ -12,5 +12,7 @@ def main : IO UInt32 := do
   | .unreadable => answer "unreadable" 4
 where
   answer (word : String) (status : UInt32) : IO UInt32 := do
-    IO.println word
+    let output ← IO.getStdout
+    output.putStrLn word
+    output.flush  -- a word that cannot be delivered is a crash, not an answer
     return status

@@ -46,6 +46,10 @@ def allHoldings : SentQuery := { holdingsOfAccount7 with filter := none }
 #guard answerTo (dropDistinct { holdingsOfAccount7 with columns := [2, 1, 0] }) == .accepted
 #guard answerTo (dropDistinct { holdingsOfAccount7 with filter := some ⟨2, 2147483647⟩ }) == .accepted
 
+-- `WHERE` may use a column that is not returned.
+#guard answerTo (dropDistinct { holdingsOfAccount7 with columns := [0, 1], filter := some ⟨2, 5⟩ }) ==
+  .accepted
+
 /-! ### Rejected: the rule does not allow it -/
 
 -- Part of the primary key is missing.
@@ -61,6 +65,16 @@ def allHoldings : SentQuery := { holdingsOfAccount7 with filter := none }
 #guard answerTo (dropDistinct { holdingsOfAccount7 with filter := some ⟨3, 7⟩ }) == .rejected
 #guard answerTo (dropDistinct { holdingsOfAccount7 with
   table := { holdingsOfAccount7.table with primary_key := [0, 1, 3] } }) == .rejected
+
+/-- The answer when only the original has a wrong position, and the candidate just leaves it out. -/
+def answerToWrongOriginal (original : SentQuery) : Answer :=
+  answerTo ⟨original, original.translate.withoutDistinct.sent⟩
+
+#guard answerToWrongOriginal holdingsOfAccount7 == .accepted
+#guard answerToWrongOriginal { holdingsOfAccount7 with columns := [0, 1, 3] } == .rejected
+#guard answerToWrongOriginal { holdingsOfAccount7 with filter := some ⟨3, 7⟩ } == .rejected
+#guard answerToWrongOriginal { holdingsOfAccount7 with
+  table := { holdingsOfAccount7.table with primary_key := [0, 1, 3] } } == .rejected
 
 /-! ### Rejected: the candidate differs in more than `DISTINCT` -/
 

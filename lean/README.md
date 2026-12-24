@@ -32,7 +32,7 @@ Anything else, such as exit status 1 after a crash, is not an answer.
 
 A second proof covers this check:
 
-> If the check accepts a text, that text describes a query with `DISTINCT` and the same query without it, and both give the same answer for **every** set of rows that the primary key allows.
+> If the check accepts a text, that text describes a query with `DISTINCT` and the same query without it, the rule allows that change, and both give the same answer for **every** set of rows that the primary key allows.
 
 That proof is `sameAnswer_of_check` in [`Certificate.lean`](VeriSQL/Certificate.lean). It does not say that the names and the primary key in a certificate match a real table. VeriSQL has to read those correctly.
 
