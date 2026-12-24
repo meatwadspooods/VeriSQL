@@ -44,6 +44,8 @@ USE_THE_KEY_OF_ANOTHER_TABLE = """
 USE_AN_EXPRESSION_IN_THE_KEY = """
     CREATE TABLE demo.example (id integer, part integer, PRIMARY KEY (id, part));
     CREATE UNIQUE INDEX with_expression ON demo.example (id, (part + 0));
+    UPDATE pg_index SET indisprimary = true
+    WHERE indexrelid = 'demo.with_expression'::regclass;
     UPDATE pg_constraint SET conkey = '{1,0}', conindid = 'demo.with_expression'::regclass
     WHERE conname = 'example_pkey';
 """

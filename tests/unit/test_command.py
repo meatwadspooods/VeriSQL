@@ -49,6 +49,18 @@ def test_refuses_text_that_is_too_long(tmp_path: Path, capsys: pytest.CaptureFix
 def test_unreachable_server_is_an_error_without_private_details(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    require_connection_error(tmp_path, capsys)
+
+
+def test_impossible_host_name_is_an_error_without_private_details(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PGHOST", f"{PRIVATE}..example")
+
+    require_connection_error(tmp_path, capsys)
+
+
+def require_connection_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     status = main(["analyze", query_file(tmp_path, b"SELECT units FROM demo.holdings")])
 
     output = capsys.readouterr()
@@ -83,3 +95,16 @@ def test_wrong_command_explains_its_use(
 
     assert stopped.value.code == 2
     assert "usage: verisql" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "arguments", [["analyze", "query.sql", f"--password={PRIVATE}"], [f"SELECT {PRIVATE}"]]
+)
+def test_wrong_command_does_not_repeat_what_was_typed(
+    arguments: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as stopped:
+        main(arguments)
+
+    assert stopped.value.code == 2
+    assert PRIVATE not in capsys.readouterr().err

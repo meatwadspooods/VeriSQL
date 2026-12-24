@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from psycopg import Connection
 from psycopg.rows import TupleRow
+from sample_reports import sample_report
 
 from verisql.adapters.postgres_catalog import connect
 
@@ -25,23 +26,59 @@ def server_settings(provisioner: Connection[TupleRow], monkeypatch: pytest.Monke
 
 @pytest.mark.usefixtures("server_settings")
 @pytest.mark.parametrize(
-    ("text", "headline"),
+    ("number", "text"),
     [
-        ("SELECT DISTINCT account_id, asset_id FROM demo.holdings", "Proposed, not verified"),
-        ("SELECT DISTINCT account_id, units FROM demo.holdings", "No safe rewrite found"),
-        ("SELECT units FROM demo.missing", "Unsupported"),
+        (1, "SELECT DISTINCT account_id, units FROM demo.holdings"),
+        (2, "SELECT units FROM demo.holdings WHERE account_id = 7"),
+        (3, "SELECT random() FROM demo.holdings"),
+        (
+            4,
+            "SELECT DISTINCT account_id, asset_id, units FROM demo.holdings WHERE account_id = 7",
+        ),
     ],
 )
-def test_analyze_prints_a_report(tmp_path: Path, text: str, headline: str) -> None:
-    query = tmp_path / "query.sql"
-    query.write_text(text)
+def test_analyze_prints_the_sample_report(tmp_path: Path, number: int, text: str) -> None:
+    assert report_on(tmp_path, text) == sample_report(number)
 
+
+@pytest.mark.usefixtures("server_settings")
+def test_service_wins_over_several_hosts_as_in_psql(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    services = tmp_path / "services.conf"
+    services.write_text(f"[test]\nhost=127.0.0.1\nport={os.environ['VERISQL_TEST_PORT']}\n")
+    monkeypatch.setenv("PGSERVICEFILE", str(services))
+    monkeypatch.setenv("PGSERVICE", "test")
+    monkeypatch.setenv("PGHOST", "127.0.0.1,127.0.0.1")
+    monkeypatch.setenv("PGPORT", "1,1")
+
+    text = "SELECT units FROM demo.holdings WHERE account_id = 7"
+
+    assert report_on(tmp_path, text) == sample_report(2)
+
+
+@pytest.mark.usefixtures("server_settings")
+def test_prints_a_name_that_the_terminal_cannot_show(
+    tmp_path: Path, provisioner: Connection[TupleRow], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    provisioner.execute("""
+        CREATE TABLE demo.example (
+            id integer PRIMARY KEY, größe integer GENERATED ALWAYS AS (id) STORED
+        )
+    """)
+    monkeypatch.setenv("PYTHONIOENCODING", "ascii")
+
+    assert r"Where: gr\xf6\xdfe" in report_on(tmp_path, "SELECT id FROM demo.example")
+
+
+def report_on(folder: Path, text: str) -> str:
+    query = folder / "query.sql"
+    query.write_text(text)
     finished = subprocess.run(
         [VERISQL, "analyze", query], capture_output=True, text=True, timeout=30
     )
-
     assert (finished.returncode, finished.stderr) == (0, "")
-    assert finished.stdout.splitlines()[0] == headline
+    return finished.stdout
 
 
 @pytest.mark.usefixtures("server_settings")

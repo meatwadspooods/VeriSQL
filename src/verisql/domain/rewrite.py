@@ -36,6 +36,8 @@ def propose_without_distinct(query: Query, key: tuple[str, ...]) -> Proposal:
     """Suggest the query without DISTINCT if it returns the whole primary key of its table."""
     if query.repeats is Repeats.KEEP:
         return NoDistinct(query)
+    if not key:
+        raise ValueError("The rule needs a primary key.")
     missing = tuple(name for name in key if name not in query.columns)
     if missing:
         return KeyNotReturned(query, missing)

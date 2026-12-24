@@ -38,7 +38,7 @@ Next: nothing to do. This does not mean that anything is wrong with your query.
 
 KEY_NOT_RETURNED = """
 Why: the answer leaves out part of the primary key ({missing}).
-Two rows that differ only there can look the same, and DISTINCT removes the repeat.
+Without the whole key, VeriSQL cannot rule out repeated rows, which DISTINCT would remove.
 """
 
 PROPOSED = """\

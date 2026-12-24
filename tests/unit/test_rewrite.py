@@ -55,6 +55,11 @@ def test_filter_does_not_replace_a_key_column() -> None:
     assert propose_without_distinct(query, KEY) == KeyNotReturned(query, ("account_id",))
 
 
+def test_needs_a_key() -> None:
+    with pytest.raises(ValueError, match="primary key"):
+        propose_without_distinct(Query(Repeats.REMOVE, ("units",), HOLDINGS), key=())
+
+
 def test_proposes_nothing_without_distinct() -> None:
     query = Query(Repeats.KEEP, KEY, HOLDINGS)
 

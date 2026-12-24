@@ -90,7 +90,7 @@ Every column in the query or the primary key is a required (`NOT NULL`) `integer
 
 ### Supported setup
 
-VeriSQL works only with PostgreSQL 19.0, because the evidence covers no other version. It connects with the same settings as `psql`, except that its session can only read and has time limits. The session's `search_path` must be `pg_catalog` alone, so that a custom operator cannot replace the built-in `=`. Its `quote_all_identifiers` must be off, because PostgreSQL would otherwise put every name in quotes. Any other setup is an error, not a refusal, because the query is not the problem. The same goes for a lost connection or table details that cannot be read.
+VeriSQL works only with PostgreSQL 19.0, because the evidence covers no other version. It connects with the same settings as `psql`, except that it replaces `PGOPTIONS`: its session can only read and has time limits. The session's `search_path` must be `pg_catalog` alone, so that a custom operator cannot replace the built-in `=`. Its `quote_all_identifiers` must be off, because PostgreSQL would otherwise put every name in quotes. Any other setup is an error, not a refusal, because the query is not the problem. The same goes for a lost connection or table details that cannot be read.
 
 VeriSQL reads the table's details at the start of a new transaction. PostgreSQL finds the tables and columns of a query by their newest names, even in an older transaction, so older details could describe the wrong column.
 

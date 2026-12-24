@@ -4,6 +4,7 @@ import argparse
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from typing import NoReturn
 
 from verisql.adapters.postgres_catalog import CatalogError, read_current_table_facts
 from verisql.adapters.sql_reader import read_query
@@ -19,6 +20,13 @@ class QueryFileError(Exception):
     """The file with the query cannot be used."""
 
 
+class PrivateArgumentParser(argparse.ArgumentParser):
+    """Explains a wrong command without repeating it, because it can hold SQL or a password."""
+
+    def error(self, message: str) -> NoReturn:  # noqa: ARG002 - the message repeats the command
+        super().error("This command is not complete or not known. Add --help to see how to use it.")
+
+
 def main(arguments: Sequence[str] | None = None) -> int:
     options = parse_options(arguments)
     analysis = AnalyzeQuery(read_query, read_current_table_facts)
@@ -28,12 +36,18 @@ def main(arguments: Sequence[str] | None = None) -> int:
         # The cause is left out, because it can hold names, SQL or connection details.
         print(f"verisql: {error}", file=sys.stderr)
         return COULD_NOT_FINISH
-    print(report, end="")
+    print_report(report)
     return FINISHED
 
 
+def print_report(report: str) -> None:
+    """Write characters that the terminal cannot show as codes, such as \\xe9."""
+    encoding = sys.stdout.encoding
+    print(report.encode(encoding, "backslashreplace").decode(encoding), end="")
+
+
 def parse_options(arguments: Sequence[str] | None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
+    parser = PrivateArgumentParser(
         prog="verisql",
         description="Find unnecessary work in a PostgreSQL query. VeriSQL never runs the query.",
         epilog="VeriSQL connects like psql, for example with PGHOST, PGDATABASE and PGUSER.",

@@ -1,9 +1,7 @@
 """Compares what VeriSQL tells people with docs/sample-reports.md."""
 
-import re
-from pathlib import Path
-
 import pytest
+from sample_reports import sample_report
 
 from verisql.application.analyze_query import Analysis
 from verisql.cli.report import describe
@@ -11,7 +9,6 @@ from verisql.domain.query import ColumnEquals, Query, Repeats, TableName
 from verisql.domain.refusal import Reason, Unsupported
 from verisql.domain.rewrite import Candidate, KeyNotReturned, NoDistinct
 
-SAMPLES = (Path(__file__).parents[2] / "docs" / "sample-reports.md").read_text()
 HOLDINGS = TableName("demo", "holdings")
 ACCOUNT_7 = ColumnEquals("account_id", 7)
 WHOLE_ROW = ("account_id", "asset_id", "units")
@@ -37,9 +34,7 @@ WHOLE_ROW = ("account_id", "asset_id", "units")
     ],
 )
 def test_report_matches_its_sample(number: int, analysis: Analysis) -> None:
-    samples = re.findall(r"^```text\n(.*?)^```", SAMPLES, re.MULTILINE | re.DOTALL)
-
-    assert describe(analysis) == samples[number - 1]
+    assert describe(analysis) == sample_report(number)
 
 
 def test_names_every_missing_key_column() -> None:

@@ -23,7 +23,7 @@ Keep your original query. VeriSQL cannot show that its DISTINCT is unnecessary.
     FROM demo.holdings
 
 Why: the answer leaves out part of the primary key (asset_id).
-Two rows that differ only there can look the same, and DISTINCT removes the repeat.
+Without the whole key, VeriSQL cannot rule out repeated rows, which DISTINCT would remove.
 
 Supported: yes
 Proven:    nothing, because there was no change to check

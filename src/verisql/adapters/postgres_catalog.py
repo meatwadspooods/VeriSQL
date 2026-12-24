@@ -6,7 +6,8 @@ from typing import Any
 
 import psycopg
 from psycopg import Connection, Cursor
-from psycopg.pq import TransactionStatus
+from psycopg.conninfo import make_conninfo
+from psycopg.pq import Conninfo, TransactionStatus
 from psycopg.rows import TupleRow, dict_row
 from psycopg.types.json import set_json_loads
 
@@ -17,7 +18,7 @@ from verisql.domain.table import ColumnFacts, PrimaryKeyFacts, TableFacts
 SUPPORTED_VERSION = "19.0"  # the only version the evidence covers
 TRUSTED_SEARCH_PATH = "pg_catalog"
 
-CONNECT_SECONDS = 5
+CONNECT_SECONDS = "5"
 # These replace the user's own settings, also those stored in the database for a login.
 SESSION_OPTIONS = " ".join(
     f"-c {setting}"
@@ -126,11 +127,22 @@ def read_current_table_facts(name: TableName) -> TableFacts | Unsupported:
 def connect() -> Connection[TupleRow]:
     """Connect to the server that psql would use."""
     try:
-        return psycopg.connect(connect_timeout=CONNECT_SECONDS, options=SESSION_OPTIONS)
-    except psycopg.Error as error:
+        settings = find_psql_settings()
+        settings.update(connect_timeout=CONNECT_SECONDS, options=SESSION_OPTIONS)
+        return psycopg.connect(make_conninfo("", **settings))
+    except (psycopg.Error, UnicodeError) as error:  # an impossible host name is a UnicodeError
         raise CatalogError(
             "PostgreSQL could not be reached. Check that psql can connect with the same settings."
         ) from error
+
+
+def find_psql_settings() -> dict[str, str]:
+    """Ask PostgreSQL's own library, because psycopg overlooks a service when it picks the hosts."""
+    return {
+        setting.keyword.decode(): setting.val.decode()
+        for setting in Conninfo.get_defaults()
+        if setting.val is not None
+    }
 
 
 def read_table_facts(connection: Connection[TupleRow], name: TableName) -> TableFacts | Unsupported:

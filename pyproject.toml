@@ -5,7 +5,7 @@ build-backend = "flit_core.buildapi"
 [project]
 name = "verisql"
 version = "0.1.0"
-description = "Finds unnecessary work in PostgreSQL queries and proves that the answer stays the same."
+description = "Finds unnecessary work in PostgreSQL queries. Experimental: it cannot verify a suggestion yet."
 requires-python = ">=3.15"
 license = "MIT"
 license-files = ["LICENSE"]
