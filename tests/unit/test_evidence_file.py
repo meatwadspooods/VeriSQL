@@ -108,6 +108,11 @@ def test_interrupted_save_leaves_nothing_behind(
         pytest.param('"format": 1', '"format": 1.0', id="1.0 instead of 1"),
         pytest.param('"postgresql": "19.0"', '"postgresql": "19.1"', id="other PostgreSQL"),
         pytest.param('"name": "units"', '"name": "asset_id"', id="repeated column"),
+        pytest.param(
+            '          "account_id",\n          "asset_id"',
+            '          "account_id",\n          "account_id"',
+            id="repeated key column",
+        ),
         pytest.param('"name": "holdings"', '"name": "user"', id="special word"),
         pytest.param('"name": "holdings"', '"name": "a; DROP TABLE b"', id="not a name"),
         pytest.param("\n}\n", "\n}", id="Q07 cut-off line"),

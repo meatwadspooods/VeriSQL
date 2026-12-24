@@ -22,8 +22,8 @@ class TimedTable:
 class SpeedEvidence:
     """What someone needs to work out a verdict again. It can have been edited since."""
 
-    evidence: str
-    """The fingerprint of the evidence for the change that was measured."""
+    evidence_fingerprint: str
+    """Belongs to the evidence for the change that was measured."""
     rules: int
     tables: tuple[TimedTable, ...]
 
@@ -55,7 +55,7 @@ class ReplaySpeed:
         pair = self.replay(evidence)
         if isinstance(pair, NotProven):
             return pair
-        if speed.evidence != self.fingerprint(evidence):
+        if speed.evidence_fingerprint != self.fingerprint(evidence):
             return UnusableTimes.DO_NOT_FIT
         if speed.rules != RULES:
             return UnusableTimes.OTHER_RULES

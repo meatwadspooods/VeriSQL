@@ -21,8 +21,8 @@ from verisql.application.replay_evidence import evidence_of
 from verisql.cli import main as command
 from verisql.cli.main import main
 from verisql.domain import experiment
-from verisql.domain.experiment import RULES, Experiment
-from verisql.domain.speed import NotMeasured
+from verisql.domain.experiment import RULES, SIZES, Experiment
+from verisql.domain.speed import NotMeasured, Observation
 from verisql.domain.table import TableFacts
 
 VERISQL = Path(sys.executable).with_name("verisql")
@@ -98,6 +98,40 @@ def test_slower_result_is_saved_and_still_a_warning(
 
     assert main(["replay", str(evidence_file), "--speed", str(speed_file)]) == 1
     assert capsys.readouterr().out.startswith("Speed unclear\n")
+
+
+def test_broken_output_does_not_cost_the_measurements(
+    evidence_file: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(command, "run_in_container", always_saves)
+    speed_file = evidence_file.with_name("speed.json")
+
+    with monkeypatch.context() as broken:
+        broken.setattr(sys, "stdout", None)
+        assert main(["measure", str(evidence_file), "--save", str(speed_file)]) == 1
+    assert capsys.readouterr().err == "verisql: The report could not be written.\n"
+    assert main(["replay", str(evidence_file), "--speed", str(speed_file)]) == 0
+    report = capsys.readouterr().out
+    assert report.startswith("Saves time in the test tables\n")
+    assert report.count("over 1 ms in every table\n") == len(SIZES)
+
+
+def test_report_is_shown_even_if_saving_fails(
+    evidence_file: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    speed_file = evidence_file.with_name("speed.json")
+
+    def measure_too_slowly(planned: Experiment) -> tuple[Observation, ...]:
+        speed_file.write_text("another file in the meantime")
+        return always_saves(planned)
+
+    monkeypatch.setattr(command, "run_in_container", measure_too_slowly)
+
+    assert main(["measure", str(evidence_file), "--save", str(speed_file)]) == 1
+    output = capsys.readouterr()
+    assert output.out.startswith("Saves time in the test tables\n")
+    assert "Measurements saved" not in output.out
+    assert "exists already" in output.err
 
 
 def test_says_when_no_times_were_saved(

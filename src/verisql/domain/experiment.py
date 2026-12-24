@@ -31,6 +31,7 @@ class Method(Enum):
 @dataclass(frozen=True)
 class TableKind:
     name: str
+    """Also stands in saved files, so another name makes them unusable."""
     method: Method
     rows_per_match: int = 2
     """With WHERE, one of this many rows is returned."""

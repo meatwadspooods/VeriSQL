@@ -10,17 +10,28 @@ from pathlib import Path
 import pytest
 from test_experiment import checked_pair
 
+from verisql.adapters.postgres_laboratory import Progress
 from verisql.adapters.throwaway_container import ContainerError, LocalDocker, ThrowawayContainer
 from verisql.application.measure_speed import MeasuredChange
 from verisql.application.replay_speed import UnusableTimes
 from verisql.cli import main as command
 from verisql.cli.main import exit_status, main
 from verisql.cli.report import NOTHING_SAVED
+from verisql.cli.signals import STOP_SIGNALS, predictable_signals
+from verisql.cli.terminal import clear_progress, show_progress
 from verisql.domain.experiment import Experiment, NoExperiment
 from verisql.domain.query import LONGEST_TEXT, Query, Repeats, TableName
 from verisql.domain.refusal import Reason, Unsupported
 from verisql.domain.rewrite import NotProven
-from verisql.domain.speed import NoGain, NotMeasured, SavesTime, Unclear, Verdict
+from verisql.domain.speed import (
+    NoGain,
+    NotMeasured,
+    Observation,
+    SavesTime,
+    SomeSizesOnly,
+    Unclear,
+    Verdict,
+)
 
 QUERY = Query(Repeats.KEEP, ("c1",), TableName("lab", "example"))
 PAIR = checked_pair(("account_id", "asset_id"))
@@ -106,7 +117,9 @@ def test_missing_file_is_an_error(tmp_path: Path, capsys: pytest.CaptureFixture[
     assert capsys.readouterr().err == "verisql: The query file could not be read as UTF-8 text.\n"
 
 
-@pytest.mark.parametrize("arguments", [[], ["analyze"], ["unknown"]])
+@pytest.mark.parametrize(
+    "arguments", [[], ["analyze"], ["unknown"], ["replay", "a", "--speed", "b", "--check-table"]]
+)
 def test_wrong_command_explains_its_use(
     arguments: list[str], capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -151,15 +164,51 @@ def test_exit_status_warns_when_the_speed_is_unclear(
 
 
 @pytest.mark.parametrize(
-    "finding", [*NoExperiment, measured(NoGain(())), measured(SavesTime((), from_rows=1))]
+    "finding",
+    [
+        *NoExperiment,
+        measured(NoGain(())),
+        measured(SavesTime((), from_rows=1)),
+        measured(SomeSizesOnly(())),
+    ],
 )
 def test_answer_about_speed_is_a_success(finding: NoExperiment | MeasuredChange) -> None:
     assert exit_status(finding) == 0
 
 
+class Terminal(io.StringIO):
+    def isatty(self) -> bool:
+        return True
+
+
+class WorkingDocker(LocalDocker):
+    def run(self, *_arguments: object, **_options: object) -> tuple[int, str]:
+        return 0, ""
+
+
 class BrokenDocker(LocalDocker):
     def run(self, *_arguments: object, **_options: object) -> tuple[int, str]:
         return 1, ""
+
+
+def test_nothing_is_left_in_front_of_the_report(monkeypatch: pytest.MonkeyPatch) -> None:
+    class Laboratory:
+        def __init__(self, _container: ThrowawayContainer, progress: Progress) -> None:
+            self.progress = progress
+
+        def run(self, _experiment: Experiment) -> tuple[Observation, ...]:
+            self.progress(1, 1)
+            return ()
+
+    terminal = Terminal()
+    monkeypatch.setattr(sys, "stderr", terminal)
+    monkeypatch.setattr(command, "find_local_docker", lambda: WorkingDocker("unix:///nowhere"))
+    monkeypatch.setattr(command, "PostgresLaboratory", Laboratory)
+
+    command.run_in_container(EMPTY_EXPERIMENT)
+
+    assert "test table 1 of 1" in terminal.getvalue()
+    assert terminal.getvalue().endswith("\x1b[K")
 
 
 def test_says_when_the_test_server_stays_behind(
@@ -170,7 +219,7 @@ def test_says_when_the_test_server_stays_behind(
     with pytest.raises(ContainerError, match="could not start"):
         command.run_in_container(EMPTY_EXPERIMENT)
 
-    assert capsys.readouterr().err == f"{command.CONTAINER_STAYED}\n"
+    assert "`docker --host unix:///nowhere rm --force verisql_lab_" in capsys.readouterr().err
 
 
 def test_stop_during_the_removal_is_not_silent(
@@ -187,7 +236,7 @@ def test_stop_during_the_removal_is_not_silent(
     with pytest.raises(SystemExit):
         command.run_in_container(EMPTY_EXPERIMENT)
 
-    assert capsys.readouterr().err == f"{command.CONTAINER_STAYED}\n"
+    assert "`docker --host unix:///nowhere rm --force verisql_lab_" in capsys.readouterr().err
 
 
 def test_stop_just_before_the_removal_is_not_silent(
@@ -202,7 +251,7 @@ def test_stop_just_before_the_removal_is_not_silent(
     with pytest.raises(SystemExit):
         command.run_in_container(EMPTY_EXPERIMENT)
 
-    assert capsys.readouterr().err == f"{command.CONTAINER_STAYED}\n"
+    assert "`docker --host unix:///nowhere rm --force verisql_lab_" in capsys.readouterr().err
 
 
 def test_error_output_that_nobody_reads_keeps_the_exit_status(tmp_path: Path) -> None:
@@ -220,16 +269,27 @@ def test_error_output_that_nobody_reads_keeps_the_exit_status(tmp_path: Path) ->
 
 def test_second_signal_does_not_interrupt_the_cleanup() -> None:
     cleaned = False
-    with pytest.raises(SystemExit) as stopped, command.predictable_signals():
+    with pytest.raises(SystemExit) as stopped, predictable_signals():
         try:
             os.kill(os.getpid(), signal.SIGTERM)
         finally:
-            for number in command.STOP_SIGNALS:
+            for number in STOP_SIGNALS:
                 os.kill(os.getpid(), number)
             cleaned = True
 
     assert cleaned
     assert stopped.value.code == 128 + signal.SIGTERM
+
+
+def test_signal_that_the_caller_ignores_stays_ignored() -> None:
+    """For example SIGHUP under nohup, so that a long measurement survives the terminal."""
+    before = signal.signal(signal.SIGHUP, signal.SIG_IGN)
+    try:
+        with predictable_signals():
+            os.kill(os.getpid(), signal.SIGHUP)
+        assert signal.getsignal(signal.SIGHUP) is signal.SIG_IGN
+    finally:
+        signal.signal(signal.SIGHUP, before)
 
 
 class FailsOnce(io.StringIO):
@@ -263,8 +323,8 @@ def test_broken_error_output_does_not_stop_a_measurement(
         monkeypatch.setattr(stream, "isatty", lambda: True)
     monkeypatch.setattr(sys, "stderr", stream)
 
-    command.show_progress(1, 2)
-    command.clear_progress()
+    show_progress(1, 2)
+    clear_progress()
 
 
 def test_closed_output_is_an_error(
@@ -276,17 +336,12 @@ def test_closed_output_is_an_error(
     assert capsys.readouterr().err == "verisql: The report could not be written.\n"
 
 
-class Terminal(io.StringIO):
-    def isatty(self) -> bool:
-        return True
-
-
 def test_progress_is_only_for_people_at_a_terminal(monkeypatch: pytest.MonkeyPatch) -> None:
     file, terminal = io.StringIO(), Terminal()
     for stream in (file, terminal):
         monkeypatch.setattr(sys, "stderr", stream)
-        command.show_progress(3, 49)
-        command.clear_progress()
+        show_progress(3, 49)
+        clear_progress()
 
     assert file.getvalue() == ""
     assert "test table 3 of 49" in terminal.getvalue()

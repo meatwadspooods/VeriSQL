@@ -334,8 +334,8 @@ Pin the Lean toolchain and library revisions. Build from a clean checkout. Inspe
 |Candidate differs from derived term|Reject the certificate. Save a minimal reproduction.|Rejected|
 |Timeout, crash or malformed checker response|Stop. Never fall back to sampled equivalence.|Inconclusive|
 |Schema changed during review|Discard approval and rebind both queries.|Stale|
-|PostgreSQL comparison disagrees|Block that rule version. Check the binder, model and fixture.|Quarantined|
-|Benchmark noisy or slower|Preserve the checked proof and suppress a speed recommendation.|No demonstrated gain|
+|PostgreSQL comparison disagrees|Block that rule version. Check the binder, model and fixture.|The answers differ|
+|Benchmark noisy or slower|Preserve the checked proof and promise no saving.|No measured gain, or Speed unclear|
 
 ### Replay inventory
 

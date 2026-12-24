@@ -16,8 +16,8 @@ from typing import Any
 from honesty_score import StepsPair, TableScore, decide
 from new_tables import NEW_TABLES, NewTable, Shape
 
-from verisql.adapters.laboratory_sql import write_comparison, write_plans
-from verisql.adapters.postgres_laboratory import Plan, PostgresLaboratory
+from verisql.adapters.postgres_laboratory import PostgresLaboratory
+from verisql.adapters.private_file import require_free_place
 from verisql.adapters.throwaway_container import ThrowawayContainer, find_local_docker
 from verisql.domain.experiment import SIZES, Experiment
 from verisql.domain.speed import Estimate, NotMeasured, SpeedPolicy, Verdict, estimate_saving
@@ -31,37 +31,32 @@ class NewTableTrial:
     experiment: Experiment
     laboratory: PostgresLaboratory
 
-    def measure(self, returned_rows: int) -> tuple[Estimate, ...]:
+    def measure(self, returned_rows: int) -> tuple[tuple[Estimate, ...], StepsPair]:
         self.laboratory.container.run_sql(self.table.to_sql(returned_rows))
-        self.require_same_answers(returned_rows)
+        steps = self.check_answers(returned_rows)
         order = random.Random(self.experiment.seed)
-        return tuple(
+        estimates = tuple(
             estimate_saving(
                 self.laboratory.measure_session(self.experiment, self.table.settings, order),
                 self.experiment.seed,
             )
             for _ in range(self.experiment.sessions)
         )
+        return estimates, steps
 
-    def require_same_answers(self, returned_rows: int) -> None:
-        comparison = write_comparison(self.experiment, self.table.settings)
-        rows = {plan.rows for plan in self.read_plans()}
-        if self.laboratory.ask(comparison) != ["0"] or rows != {returned_rows}:
+    def check_answers(self, returned_rows: int) -> StepsPair:
+        steps = StepsPair(*self.laboratory.read_plans(self.experiment, self.table.settings))
+        rows = {steps.original.rows, steps.candidate.rows}
+        is_same = self.laboratory.has_same_rows(self.experiment, self.table.settings)
+        if not is_same or rows != {returned_rows}:
             raise RuntimeError(f"The answers are not as expected: {self.table.name}")
-
-    def read_plans(self) -> tuple[Plan, ...]:
-        plans = self.laboratory.ask(write_plans(self.experiment, self.table.settings))
-        return tuple(Plan.read(plan) for plan in plans)
-
-    def read_steps(self) -> StepsPair:
-        return StepsPair(*self.read_plans())
+        return steps
 
 
 def measure_table(table: NewTable, verdict: Verdict | NotMeasured) -> TableScore:
     with ThrowawayContainer(find_local_docker()) as container:
         trial = NewTableTrial(table, table.shape.plan(), PostgresLaboratory(container))
-        # Each size replaces the table, so its steps are read before the next size.
-        found = {size: (trial.measure(size), trial.read_steps()) for size in SIZES}
+        found = {size: trial.measure(size) for size in SIZES}
     return TableScore(
         table.name,
         verdict,
@@ -123,6 +118,7 @@ def to_record(score: TableScore) -> dict[str, Any]:
 
 
 def main(target: Path) -> None:
+    require_free_place(target)
     scores = list(measure_all())
     outcome = decide(scores)
     records = {"outcome": outcome.value, "tables": [to_record(score) for score in scores]}

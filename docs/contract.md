@@ -114,11 +114,11 @@ Replaying the evidence trusts none of these parts. VeriSQL reads both queries ag
 
 `verisql measure` first replays the saved evidence, so it only measures a proven change. Then it says from how many returned rows the change saves time.
 
-**It never touches a real server or a real row.** It starts a PostgreSQL server in a container on this computer, without a network, and removes it afterwards. That server gets a copy of the query with new names and another number, and made-up tables. If VeriSQL cannot remove it, it says so, and the server ends by itself within 15 minutes.
+**It never touches a real server or a real row.** It starts a PostgreSQL server in a container on this computer, without a network, and removes it afterwards. That server gets a copy of the query with new names and another number, and made-up tables. If it may still be there afterwards, VeriSQL shows the command that removes it. A server that has started also ends by itself within 15 minutes.
 
 VeriSQL compares both answers in each test table before it times them there. If they differ in any table, it reports that and no times at all.
 
-A size **saves time** only if the change saved over 1 ms in every kind of test table and in two separate sessions, with 95% certainty and a margin: VeriSQL asks for 1.25 ms. If the change was clearly slower anywhere, the speed is unclear.
+A size **saves time** only if the change saved over 1 ms in every kind of test table and in two separate sessions, with 95% certainty and a margin: VeriSQL asks for 1.25 ms. If the change was clearly slower anywhere, the speed is unclear, and no size counts. Close to these limits, two runs of the same measurement can give different results.
 
 **This is not a promise about a real table.** The test tables are in memory, with one user and no parallel workers. Without `DISTINCT`, PostgreSQL may also read a real table in another way, which can cost more than VeriSQL measured, above all if a large table returns few rows. Every report says so. The [honesty test](../benchmarks/README.md) shows how often such a result was wrong for tables that VeriSQL had not seen.
 

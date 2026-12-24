@@ -4,6 +4,8 @@ It has no network and no files from this computer. SQL goes in through standard 
 shows up in a list of running programs.
 """
 
+import os
+import shlex
 import subprocess
 import time
 from dataclasses import dataclass
@@ -32,6 +34,9 @@ SERVER = ("--signal=INT", "--kill-after=30s", "870s", "docker-entrypoint.sh", "p
 PSQL = ("psql", "--no-psqlrc", "--quiet", "--no-align", "--tuples-only", "--username=postgres")
 
 
+NOT_RUNNING = "Docker did not answer. Check that it is running."
+
+
 class ContainerError(Exception):
     """The container cannot be used. This is a problem with the setup, not the query."""
 
@@ -51,13 +56,17 @@ def find_local_docker() -> LocalDocker:
     status, host = run_docker(command, SHORT_SECONDS)
     if status != 0 or not host.startswith("unix://"):
         raise ContainerError("VeriSQL needs Docker on this computer. It uses no other computer.")
-    return LocalDocker(host.strip())
+    docker = LocalDocker(host.strip())
+    if docker.run(("version",), SHORT_SECONDS)[0] != 0:
+        raise ContainerError(NOT_RUNNING)
+    return docker
 
 
 def run_docker(arguments: tuple[str, ...], seconds: float, sent: str = "") -> tuple[int, str]:
     try:
         docker = subprocess.Popen(
             ["docker", *arguments],
+            env=environment_for_docker(),
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,  # it can repeat SQL
@@ -65,8 +74,13 @@ def run_docker(arguments: tuple[str, ...], seconds: float, sent: str = "") -> tu
         )
         status, output = finish(docker, sent.encode(), seconds)
     except (OSError, subprocess.TimeoutExpired) as error:
-        raise ContainerError("Docker did not answer. Check that it is running.") from error
+        raise ContainerError(NOT_RUNNING) from error
     return status, output.decode()
+
+
+def environment_for_docker() -> dict[str, str]:
+    """Leave out the settings for the real server, which can hold a password."""
+    return {name: value for name, value in os.environ.items() if not name.startswith("PG")}
 
 
 class ThrowawayContainer:
@@ -74,7 +88,8 @@ class ThrowawayContainer:
         self._docker = docker
         self.name = f"verisql_lab_{uuid4().hex}"
         self.stayed_behind = False
-        """Whether it may still be there. It then ends by itself within 15 minutes."""
+        """Whether it may still be there."""
+        self._start_has_ended = False
 
     def __enter__(self) -> Self:
         self.stayed_behind = True  # until its removal worked, because a signal can prevent that
@@ -93,6 +108,11 @@ class ThrowawayContainer:
     ) -> None:
         self._remove()
 
+    @property
+    def removal_command(self) -> str:
+        """For a person. It names this Docker, because the default can change."""
+        return shlex.join(("docker", "--host", self._docker.host, "rm", "--force", self.name))
+
     def run_sql(self, script: str) -> str:
         """Run a script in a new session and return what it prints. Stop at the first error."""
         command = ("exec", "--interactive", self.name, *PSQL, "--set=ON_ERROR_STOP=1")
@@ -104,6 +124,7 @@ class ThrowawayContainer:
     def _start(self) -> None:
         command = ("run", "--name", self.name, *RUN_OPTIONS, IMAGE, *SERVER)
         status, _ = self._docker.run(command, START_SECONDS)
+        self._start_has_ended = status >= 0  # below 0, something killed the command halfway
         if status != 0:
             raise ContainerError("Docker could not start PostgreSQL.")
         self._wait_until_ready()
@@ -119,7 +140,12 @@ class ThrowawayContainer:
 
     def _remove(self) -> None:
         try:
-            status, _ = self._docker.run(("rm", "--force", "--volumes", self.name), SHORT_SECONDS)
+            status, removed = self._docker.run(
+                ("rm", "--force", "--volumes", self.name), SHORT_SECONDS
+            )
         except ContainerError:
-            status = 1
-        self.stayed_behind = status != 0
+            return
+        # Docker also reports success if there is no such container. After an interrupted start it
+        # can still appear, unless Docker names it as removed.
+        is_gone = self._start_has_ended or removed.strip() == self.name
+        self.stayed_behind = status != 0 or not is_gone

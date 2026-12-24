@@ -1,14 +1,10 @@
 """The `verisql` command."""
 
 import argparse
-import os
-import signal
-import sys
-from collections.abc import Iterator, Sequence
-from contextlib import closing, contextmanager, suppress
+from collections.abc import Sequence
+from contextlib import closing
 from pathlib import Path
-from types import FrameType
-from typing import NoReturn, TextIO
+from typing import NoReturn
 
 from verisql.adapters.evidence_file import fingerprint, load_evidence, save_evidence
 from verisql.adapters.lean_checker import CheckerError, LeanChecker
@@ -27,25 +23,24 @@ from verisql.application.measure_speed import MeasuredChange, MeasureSpeed, Spee
 from verisql.application.replay_evidence import Evidence, ReplayEvidence, evidence_of
 from verisql.application.replay_speed import ReplaySpeed, UnusableTimes, speed_evidence_of
 from verisql.cli.report import NOTHING_SAVED, SAVED, describe, describe_replay
+from verisql.cli.signals import predictable_signals
 from verisql.cli.speed_report import (
     NO_TIMES_SAVED,
     TIMES_SAVED,
     describe_saved_speed,
     describe_speed,
 )
-from verisql.domain.experiment import Experiment
+from verisql.cli.terminal import ReportError, clear_progress, print_report, show_progress, tell
+from verisql.domain.experiment import Experiment, NoExperiment
 from verisql.domain.query import LONGEST_TEXT
-from verisql.domain.rewrite import CheckedPair, NotProven
+from verisql.domain.refusal import Unsupported
+from verisql.domain.rewrite import CheckedPair, KeyNotReturned, NoDistinct, NotProven
 from verisql.domain.speed import NotMeasured, Observation, SpeedPolicy, Unclear
 
 FINISHED = 0  # a refusal is a result too
 NOT_FINISHED = 1  # argparse uses 2 for a wrong command
 
-CONTAINER_STAYED = (
-    "verisql: The test server could not be removed. It ends by itself within 15 minutes."
-)
-
-STOP_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+CONTAINER_STAYED = "verisql: The test server may still be there. Remove it with `{command}`.\n"
 
 
 class QueryFileError(Exception):
@@ -57,10 +52,6 @@ class PrivateArgumentParser(argparse.ArgumentParser):
 
     def error(self, message: str) -> NoReturn:  # noqa: ARG002 - the message repeats the command
         super().error("This command is not complete or not known. Add --help to see how to use it.")
-
-
-class ReportError(Exception):
-    """Nobody can read the report, for example because the disk is full."""
 
 
 EXPECTED_ERRORS = (
@@ -104,11 +95,15 @@ def save(analysis: Analysis, path: Path) -> int:
     return FINISHED
 
 
+def evidence_replay(catalog: PostgresCatalog) -> ReplayEvidence:
+    return ReplayEvidence(read_query, catalog.read_table, LeanChecker().check)
+
+
 def replay(options: argparse.Namespace, catalog: PostgresCatalog) -> int:
     if options.speed is not None:
         return replay_speed(options, catalog)
     evidence = load_evidence(options.evidence_file)
-    use_case = ReplayEvidence(read_query, catalog.read_table, LeanChecker().check)
+    use_case = evidence_replay(catalog)
     check = use_case.replay_on_current_table if options.check_table else use_case.replay
     result = check(evidence)
     print_report(describe_replay(result))
@@ -117,8 +112,7 @@ def replay(options: argparse.Namespace, catalog: PostgresCatalog) -> int:
 
 def replay_speed(options: argparse.Namespace, catalog: PostgresCatalog) -> int:
     evidence, speed = load_evidence(options.evidence_file), load_speed(options.speed)
-    replay_evidence = ReplayEvidence(read_query, catalog.read_table, LeanChecker().check)
-    use_case = ReplaySpeed(replay_evidence.replay, fingerprint, SpeedPolicy())
+    use_case = ReplaySpeed(evidence_replay(catalog).replay, fingerprint, SpeedPolicy())
     result = use_case.replay_times(evidence, speed)
     print_report(describe_saved_speed(result))
     return exit_status(result)
@@ -128,22 +122,27 @@ def measure(options: argparse.Namespace, catalog: PostgresCatalog) -> int:
     if options.save is not None:
         require_free_place(options.save)
     evidence = load_evidence(options.evidence_file)
-    replay_evidence = ReplayEvidence(read_query, catalog.read_table, LeanChecker().check)
-    use_case = MeasureSpeed(replay_evidence.replay, run_in_container, SpeedPolicy())
+    use_case = MeasureSpeed(evidence_replay(catalog).replay, run_in_container, SpeedPolicy())
     result = use_case.measure(evidence)
+    if options.save is not None:
+        return save_and_report(result, evidence, options.save)
     print_report(describe_speed(result))
-    if options.save is not None and not save_times(result, evidence, options.save):
-        return NOT_FINISHED
     return exit_status(result)
 
 
-def save_times(result: SpeedResult, evidence: Evidence, path: Path) -> bool:
+def save_and_report(result: SpeedResult, evidence: Evidence, path: Path) -> int:
+    """Save first, so that a broken output cannot cost the measurements."""
+    report = describe_speed(result)
     if not isinstance(result, MeasuredChange):
-        print_report(f"\n{NO_TIMES_SAVED}")
-        return False
-    save_speed(path, speed_evidence_of(result, fingerprint(evidence)))
-    print_report(f"\n{TIMES_SAVED}")
-    return True
+        print_report(f"{report}\n{NO_TIMES_SAVED}")
+        return NOT_FINISHED
+    try:
+        save_speed(path, speed_evidence_of(result, fingerprint(evidence)))
+    except PrivateFileError:
+        print_report(report)
+        raise
+    print_report(f"{report}\n{TIMES_SAVED}")
+    return exit_status(result)
 
 
 def run_in_container(experiment: Experiment) -> tuple[Observation, ...] | NotMeasured:
@@ -154,81 +153,18 @@ def run_in_container(experiment: Experiment) -> tuple[Observation, ...] | NotMea
     finally:
         clear_progress()
         if container.stayed_behind:
-            tell(f"{CONTAINER_STAYED}\n")
-
-
-def show_progress(number: int, total: int) -> None:
-    if is_watched():
-        tell(f"\rMeasuring in test table {number} of {total}")
-
-
-def clear_progress() -> None:
-    if is_watched():
-        tell("\r\x1b[K")
-
-
-def is_watched() -> bool:
-    return sys.stderr is not None and sys.stderr.isatty()
-
-
-def tell(text: str) -> None:
-    """Write to the error output if possible. A failure there must not replace the real result.
-
-    It would also make Python print the hidden cause of an error.
-    """
-    if sys.stderr is None:
-        return
-    try:
-        print(text, end="", file=sys.stderr, flush=True)
-    except OSError:
-        discard_unwritten(sys.stderr)
-
-
-def discard_unwritten(stream: TextIO) -> None:
-    """Python would try to write the rest once more when it ends, and fail in its own way."""
-    with suppress(OSError):
-        os.dup2(os.open(os.devnull, os.O_WRONLY), stream.fileno())
+            tell(CONTAINER_STAYED.format(command=container.removal_command))
 
 
 def exit_status(result: Analysis | CheckedPair | SpeedResult | UnusableTimes) -> int:
     """Warn scripts when a change is not proven, or no longer, or its speed is unclear."""
-    outcome = result.verdict if isinstance(result, MeasuredChange) else result
-    is_warning = isinstance(outcome, NotProven | NotMeasured | UnusableTimes | Unclear)
-    return NOT_FINISHED if is_warning else FINISHED
-
-
-@contextmanager
-def predictable_signals() -> Iterator[None]:
-    """End through an exception when stopped, so that the connection and the checker are closed.
-
-    Whoever started VeriSQL may have chosen to ignore SIGCHLD. The exit status of the checker would
-    then be lost, and Python would report a success.
-    """
-    handlers = {number: signal.signal(number, exit_on_signal) for number in STOP_SIGNALS}
-    handlers[signal.SIGCHLD] = signal.signal(signal.SIGCHLD, signal.SIG_DFL)
-    try:
-        yield
-    finally:
-        for number, handler in handlers.items():
-            signal.signal(number, handler)
-
-
-def exit_on_signal(number: int, _frame: FrameType | None) -> NoReturn:
-    for further in STOP_SIGNALS:
-        signal.signal(further, signal.SIG_IGN)  # so that the cleanup can finish
-    sys.exit(128 + number)
-
-
-def print_report(report: str) -> None:
-    """Write characters that the terminal cannot show as codes, such as \\xe9."""
-    if sys.stdout is None:
-        raise ReportError("The report could not be written.")
-    encoding = sys.stdout.encoding
-    try:
-        print(report.encode(encoding, "backslashreplace").decode(encoding), end="", flush=True)
-    except OSError as error:
-        discard_unwritten(sys.stdout)
-        raise ReportError("The report could not be written.") from error
+    match result:
+        case NotProven() | NotMeasured() | UnusableTimes() | MeasuredChange(verdict=Unclear()):
+            return NOT_FINISHED
+        case Proven() | CheckedPair() | MeasuredChange():
+            return FINISHED
+        case Unsupported() | NoDistinct() | KeyNotReturned() | NoExperiment():
+            return FINISHED
 
 
 def parse_options(arguments: Sequence[str] | None) -> argparse.Namespace:

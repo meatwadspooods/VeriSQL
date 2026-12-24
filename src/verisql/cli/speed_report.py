@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from verisql.application.measure_speed import MeasuredChange, SpeedResult
 from verisql.application.replay_speed import UnusableTimes
-from verisql.cli.report import describe_change, describe_replay
+from verisql.cli.report import PROOF_LIMIT, describe_change, describe_replay
 from verisql.domain.experiment import NoExperiment
 from verisql.domain.rewrite import NotProven
 from verisql.domain.speed import (
@@ -17,9 +17,11 @@ from verisql.domain.speed import (
     SomeSizesOnly,
     Unclear,
     Verdict,
+    promised_sizes,
 )
 
-MEASURED = """\
+MEASURED = (
+    """\
 {headline}
 
 {change}
@@ -44,12 +46,13 @@ The change relies on:
 - the primary key staying in place, as described in the evidence file, which is not signed
 - nothing depending on the order of the rows, which VeriSQL cannot see
 - the other conditions in docs/contract.md
-
-The proof covers a simplified model of SQL, not PostgreSQL itself. It is
-experimental until someone outside the project reviews it.
+"""
+    + PROOF_LIMIT
+    + """\
 
 Next: you decide. Look up how many rows your query returns.
 """
+)
 
 
 @dataclass(frozen=True)
@@ -97,6 +100,15 @@ and 1% if it takes {hundredfold:.0f} ms.
 
 """
 
+NOT_AS_PLANNED = """\
+Speed unclear
+
+PostgreSQL did not run the queries in the test tables as planned, so the times would mean
+nothing.
+
+Next: try again. If this happens again, please report it.
+"""
+
 WITHOUT_TIMES = {
     NoExperiment.AT_MOST_ONE_ROW: """\
 Nothing to measure
@@ -118,33 +130,28 @@ the Lean checker accepted the change.
 
 Next: please report this. It is a mistake in VeriSQL, not in your query.
 """,
+    NotMeasured.WRONG_ROW_COUNT: NOT_AS_PLANNED,
+    NotMeasured.OTHER_STEPS: NOT_AS_PLANNED,
 }
-
-NOT_AS_PLANNED = """\
-Speed unclear
-
-PostgreSQL did not run the queries in the test tables as planned, so the times would mean
-nothing.
-
-Next: try again. If this happens again, please report it.
-"""
 
 UNUSABLE_TIMES = {
     UnusableTimes.OTHER_RULES: """\
 Stale
 
 This version of VeriSQL cannot use these times. The file says that they were measured by
-other rules. The change itself is proven: the Lean checker accepted it just now.
+other rules. That says nothing against the change itself.
 
-Next: run `verisql measure` again.
+Next: run `verisql measure` again. To check only the change, use `verisql replay` without
+--speed.
 """,
     UnusableTimes.DO_NOT_FIT: """\
 Rejected
 
 Do not rely on these times. They do not belong to this evidence, or someone edited the
-file. The change itself is proven: the Lean checker accepted it just now.
+file. That says nothing against the change itself.
 
-Next: run `verisql measure` again.
+Next: run `verisql measure` again. To check only the change, use `verisql replay` without
+--speed.
 """,
 }
 
@@ -162,7 +169,7 @@ def describe_speed(result: SpeedResult) -> str:
     if isinstance(result, NotProven):
         return describe_replay(result)
     if isinstance(result, NoExperiment | NotMeasured):
-        return WITHOUT_TIMES.get(result, NOT_AS_PLANNED)
+        return WITHOUT_TIMES[result]
     return describe_times(result, JUST_MEASURED)
 
 
@@ -175,11 +182,11 @@ def describe_saved_speed(result: MeasuredChange | NotProven | UnusableTimes) -> 
 
 
 def describe_times(measured: MeasuredChange, source: TimesSource) -> str:
-    verdict = measured.verdict
+    verdict, promised = measured.verdict, promised_sizes(measured.verdict)
     return MEASURED.format(
         headline=describe_verdict(verdict),
         change=describe_change(measured.pair),
-        sizes="\n".join(describe_size(size) for size in verdict.sizes),
+        sizes="\n".join(describe_size(size, promised) for size in verdict.sizes),
         comparison=describe_comparison(verdict),
         source=source,
     )
@@ -203,17 +210,19 @@ def describe_range(first: int, last: int) -> str:
     return f"At every measured size from {first:,} to {last:,} returned rows"
 
 
-def describe_size(size: SizeResult) -> str:
+def describe_size(size: SizeResult, promised: set[int]) -> str:
     saved = f"{one_decimal(size.least_ms)} to {one_decimal(size.most_ms)} ms"
-    return f"{size.returned_rows:>13,}   {saved:<14}   {describe_certainty(size)}".rstrip()
+    return (
+        f"{size.returned_rows:>13,}   {saved:<14}   {describe_certainty(size, promised)}".rstrip()
+    )
 
 
 def one_decimal(milliseconds: float) -> str:
     return f"{milliseconds:z.1f}"  # z writes 0.0 instead of -0.0
 
 
-def describe_certainty(size: SizeResult) -> str:
-    if size.saves_time:
+def describe_certainty(size: SizeResult, promised: set[int]) -> str:
+    if size.returned_rows in promised:
         return "over 1 ms in every table"
     return "not certain enough" if size.least_ms > PROMISED_GAIN_MS else ""
 

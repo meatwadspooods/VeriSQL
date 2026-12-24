@@ -5,7 +5,7 @@ from dataclasses import replace
 import pytest
 from honesty_score import Outcome, StepsPair, TableScore, decide
 
-from verisql.adapters.postgres_laboratory import Plan
+from verisql.adapters.query_plans import Plan, Step
 from verisql.domain.speed import Estimate, NoGain, NotMeasured, SavesTime, SizeResult, Unclear
 
 GAIN = Estimate(median=3, low=2, high=4)
@@ -19,19 +19,20 @@ PROMISED = SavesTime((TOO_LITTLE, SAVES), from_rows=2)
 NOT_PROMISED = NoGain((TOO_LITTLE, replace(SAVES, saves_time=False)))
 
 
-SCAN = "Node Type: Seq Scan"
-INDEX = "Node Type: Index Only Scan Index Name: one"
-HASH = "Node Type: Aggregate Strategy: Hashed"
-GATHER = "Node Type: Gather"
+SCAN = Step("Seq Scan")
+INDEX = Step("Index Only Scan", index="one")
+HASH = Step("Aggregate", strategy="Hashed")
+UNIQUE = Step("Unique")
+GATHER = Step("Gather")
 
 
-def steps_pair(original: tuple[str, ...], candidate: tuple[str, ...]) -> StepsPair:
+def steps_pair(original: tuple[Step, ...], candidate: tuple[Step, ...]) -> StepsPair:
     return StepsPair(Plan(original, rows=1), Plan(candidate, rows=1))
 
 
 HASHED = steps_pair((HASH, SCAN), (SCAN,))
-SORTED = steps_pair(("Node Type: Unique", INDEX), (INDEX,))
-SWITCHED = steps_pair(("Node Type: Unique", INDEX), (SCAN,))
+SORTED = steps_pair((UNIQUE, INDEX), (INDEX,))
+SWITCHED = steps_pair((UNIQUE, INDEX), (SCAN,))
 
 
 def table(small: Estimate, large: Estimate, verdict: object = PROMISED) -> TableScore:
@@ -100,13 +101,14 @@ def test_outcome_follows_the_plan(tables: list[TableScore], expected: Outcome) -
 def test_knows_which_plans_use_a_sorted_index_and_which_switch() -> None:
     assert [steps.uses_sorted_index for steps in (HASHED, SORTED, SWITCHED)] == [False, True, True]
     assert [steps.is_switched for steps in (HASHED, SORTED, SWITCHED)] == [False, False, True]
+    assert not steps_pair((HASH, INDEX), (INDEX,)).uses_sorted_index
     assert FOUND.switched == {2}
 
 
 def test_parallel_workers_for_one_query_only_are_a_switch() -> None:
     assert not steps_pair((HASH, GATHER, HASH, SCAN), (GATHER, SCAN)).is_switched
     assert steps_pair((HASH, GATHER, SCAN), (SCAN,)).is_switched
-    merged = ("Node Type: Unique", "Node Type: Gather Merge", "Node Type: Sort", SCAN)
+    merged = (UNIQUE, Step("Gather Merge"), Step("Sort"), SCAN)
     assert not steps_pair(merged, (GATHER, SCAN)).is_switched
 
 

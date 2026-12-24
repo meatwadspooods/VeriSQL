@@ -3,8 +3,9 @@
 from dataclasses import replace
 
 import pytest
+from checked_pairs import pair_on
 
-from verisql.domain.binding import BoundQuery, BoundTable
+from verisql.domain.binding import BoundTable
 from verisql.domain.experiment import (
     IN_MEMORY,
     PRESORTED,
@@ -13,18 +14,19 @@ from verisql.domain.experiment import (
     Trial,
     plan_experiment,
 )
-from verisql.domain.query import Repeats, TableName
-from verisql.domain.rewrite import CheckedPair
+from verisql.domain.query import TableName
 from verisql.domain.speed import (
     NoGain,
     Observation,
     PairedTimes,
     SavesTime,
+    SizeResult,
     SomeSizesOnly,
     SpeedPolicy,
     Unclear,
     Verdict,
     estimate_saving,
+    promised_sizes,
 )
 
 SMALL, MIDDLE, LARGE = SIZES[-3:]
@@ -33,9 +35,7 @@ STEADY = (0.0,) * 30
 
 def experiment(*trials: Trial) -> Experiment:
     table = BoundTable(TableName("demo", "example"), ("a", "b"), (0,))
-    original = BoundQuery(table, Repeats.REMOVE, (0, 1), None)
-    pair = CheckedPair(original, replace(original, repeats=Repeats.KEEP), "text", "checker")
-    whole = plan_experiment(pair)
+    whole = plan_experiment(pair_on(table, (0, 1)))
     assert isinstance(whole, Experiment)
     return replace(whole, trials=trials)
 
@@ -103,7 +103,8 @@ def test_slower_anywhere_makes_everything_unclear() -> None:
     slow = {Trial(PRESORTED, SMALL): (5.0, -0.2)}
 
     assert isinstance(judge(fast | slow), Unclear)
-    assert isinstance(judge({Trial(PRESORTED, SMALL): (-0.05, -0.05)}), NoGain)
+    assert isinstance(judge({Trial(PRESORTED, SMALL): (-0.1, -0.1)}), NoGain)
+    assert isinstance(judge({Trial(PRESORTED, SMALL): (-0.1, -0.101)}), Unclear)
 
 
 def test_uncertain_median_neither_saves_time_nor_is_slower() -> None:
@@ -145,12 +146,13 @@ def test_exact_savings_stay_exact(original: float, candidate: float, saved: floa
 
 
 def test_interval_holds_the_middle_95_percent() -> None:
-    """For 30 different values, theory puts the ends near the 10th and the 21st value."""
+    """For 30 different values, theory puts the ends near the 10th and the 21st value.
+
+    The seed makes the ends exact. A 90% interval would be 11 to 20.
+    """
     estimate = estimate_saving(session(0, tuple(float(number) for number in range(1, 31))), seed=1)
 
-    assert estimate.median == 15.5
-    assert 9 <= estimate.low <= 12
-    assert 19 <= estimate.high <= 22
+    assert (estimate.low, estimate.median, estimate.high) == (10.5, 15.5, 20.5)
 
 
 def test_same_seed_gives_the_same_interval() -> None:
@@ -193,3 +195,13 @@ def test_refuses_an_impossible_time(time: float) -> None:
     for times in ((time, 1.0), (1.0, time)):
         with pytest.raises(ValueError, match="time"):
             PairedTimes(*times)
+
+
+def test_unclear_verdict_promises_nothing() -> None:
+    sizes = (
+        SizeResult(SMALL, -0.2, 0.1, saves_time=False),
+        SizeResult(LARGE, 3, 9, saves_time=True),
+    )
+
+    assert promised_sizes(SavesTime(sizes, from_rows=LARGE)) == {LARGE}
+    assert promised_sizes(Unclear(sizes)) == set()

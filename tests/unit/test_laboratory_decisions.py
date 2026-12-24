@@ -5,11 +5,12 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 import pytest
+from checked_pairs import pair_on
 
 from verisql.adapters.laboratory_sql import SEPARATOR
 from verisql.adapters.postgres_laboratory import PostgresLaboratory, Progress
 from verisql.adapters.throwaway_container import ContainerError, LocalDocker, ThrowawayContainer
-from verisql.domain.binding import BoundQuery, BoundTable
+from verisql.domain.binding import BoundTable
 from verisql.domain.experiment import (
     EVERY_ROW,
     IN_MEMORY,
@@ -19,8 +20,7 @@ from verisql.domain.experiment import (
     Trial,
 )
 from verisql.domain.experiment import plan_experiment as plan
-from verisql.domain.query import Repeats, TableName
-from verisql.domain.rewrite import CheckedPair
+from verisql.domain.query import TableName
 from verisql.domain.speed import NotMeasured, Observation
 
 ROWS = 1_000
@@ -33,6 +33,8 @@ INDEX_PART: Step = {**INDEX, "Index Cond": "(c1 = 0)"}
 SCAN_PART: Step = {**SCAN, "Filter": "(c1 = 0)"}
 UNIQUE: Step = {"Node Type": "Unique"}
 SORT: Step = {"Node Type": "Sort"}
+GATHER: Step = {"Node Type": "Gather"}
+GATHER_MERGE: Step = {"Node Type": "Gather Merge"}
 HASH: Step = {"Node Type": "Aggregate", "Strategy": "Hashed", "HashAgg Batches": 1}
 
 
@@ -41,7 +43,7 @@ class Answers:
     """What PostgreSQL prints for one table."""
 
     columns: tuple[str, str] = ("a|integer", "a|integer")
-    different: int = 0
+    different: int | str = 0
     original: tuple[Step, ...] = (HASH, SCAN)
     candidate: tuple[Step, ...] = (SCAN,)
     rows: tuple[int, int] = (ROWS, ROWS)
@@ -57,6 +59,8 @@ class PreparedContainer(ThrowawayContainer):
         self.scripts: list[str] = []
 
     def run_sql(self, script: str) -> str:
+        if "CREATE TABLE" in script:
+            return ""
         self.scripts.append(script)
         if "\\gdesc" in script:
             return SEPARATOR.join(self.answers[0].columns)
@@ -96,9 +100,7 @@ class Laboratory:
 
     def run(self) -> tuple[Observation, ...] | NotMeasured:
         table = BoundTable(TableName("demo", "example"), ("a", "b"), (0,))
-        original = BoundQuery(table, Repeats.REMOVE, (0, 1), None)
-        pair = CheckedPair(original, replace(original, repeats=Repeats.KEEP), "text", "checker")
-        experiment = plan(pair)
+        experiment = plan(pair_on(table, (0, 1)))
         assert isinstance(experiment, Experiment)
         laboratory = PostgresLaboratory(self.container, self.progress)
         return laboratory.run(replace(experiment, trials=self.trials))
@@ -187,7 +189,7 @@ def test_accepts_the_steps_that_the_table_is_for(
             ({**INDEX, "Filter": "(c1 = 0)"},),
             id="another use of the index",
         ),
-        pytest.param((HASH, {"Node Type": "Gather"}, SCAN), (SCAN,), id="parallel"),
+        pytest.param((HASH, GATHER, SCAN), (SCAN,), id="parallel"),
         pytest.param(({**HASH, "HashAgg Batches": 5}, SCAN), (SCAN,), id="not in memory"),
     ],
 )
@@ -229,6 +231,8 @@ def test_free_choice_accepts_the_same_reading_and_the_known_switch(
             (UNIQUE, INDEX_PART), ({**SCAN, "Filter": "(c1 = 1)"},), id="another condition"
         ),
         pytest.param((UNIQUE, INDEX), (HASH, SCAN), id="candidate also removes"),
+        pytest.param((HASH, GATHER, SCAN), (GATHER, SCAN), id="both parallel"),
+        pytest.param((UNIQUE, GATHER_MERGE, INDEX), (GATHER_MERGE, INDEX), id="both merged"),
         pytest.param((HASH, UNIQUE, INDEX), (UNIQUE, INDEX), id="both remove"),
         pytest.param(
             (UNIQUE, {**INDEX, "Filter": "(c1 = 0)"}), (SCAN,), id="condition outside the index"
@@ -303,6 +307,19 @@ def test_tells_which_table_it_works_on() -> None:
     laboratory.run()
 
     assert seen == [(1, 2), (2, 2)]
+
+
+@pytest.mark.parametrize(
+    "answers",
+    [
+        pytest.param(Answers(columns=("", "")), id="no columns"),
+        pytest.param(Answers(columns=("a|integer", "")), id="one description"),
+        pytest.param(Answers(different=""), id="no number of different rows"),
+    ],
+)
+def test_missing_answer_is_an_error_and_no_result(answers: Answers) -> None:
+    with pytest.raises(ContainerError, match="did not answer completely"):
+        Laboratory(PreparedContainer(answers)).run()
 
 
 def test_missing_time_is_an_error() -> None:

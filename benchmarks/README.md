@@ -33,6 +33,6 @@ Does VeriSQL promise a saving that a table it has never seen does not have? `hon
 
 **It was close once.** The table "eight keys, half returned" saved 1.14 ms at 50,000 rows and 1.16 ms at 100,000, although the experiment never saved less than 2.1 and 4.3 ms there. The slower way of reading used up most of the saving.
 
-**What a pass does not show.** These tables were chosen by hand, on one computer, with the data in memory. No wrong promise in 24 tables does not mean that there never will be one: even for randomly chosen tables, up to about 1 in 8 could still be wrong. So a promise is a measurement on made-up tables, not a guarantee for a real one.
+**What a pass does not show.** These tables were chosen by hand, on one computer, with the data in memory. No wrong promise in 24 tables does not mean that there never will be one: only 19 of the tables got a promise at all, and even if they had been chosen at random, up to about 1 in 7 such promises could still be wrong. So a promise is a measurement on made-up tables, not a guarantee for a real one.
 
 **Missed gains:** four tables with three key columns saved over 1 ms, and VeriSQL promised nothing for them.

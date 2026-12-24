@@ -1,6 +1,6 @@
 """Writes the SQL scripts for one trial: make its table, check it, and time both queries."""
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable
 
 from verisql.domain.experiment import LAB_TABLE, MATCHING_VALUE, Experiment, Method, Trial
 from verisql.domain.query import Query
@@ -99,7 +99,7 @@ def write_settings(method: Method) -> str:
     return f"{choices}SET work_mem = '{memory}';\nSET max_parallel_workers_per_gather = 0;\n"
 
 
-def write_timing(queries: Iterator[Query], settings: str) -> str:
+def write_timing(queries: Iterable[Query], settings: str) -> str:
     """Let psql print how long each query took until its last row arrived, and no rows."""
     runs = "".join(f"{query.to_sql()};\n" for query in queries)
     return f"{settings}\\o /dev/null\n\\timing on\n{runs}"

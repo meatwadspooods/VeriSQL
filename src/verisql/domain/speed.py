@@ -1,6 +1,5 @@
 """What an experiment found out about speed, and what follows from it."""
 
-from collections.abc import Iterator
 from dataclasses import dataclass
 from enum import Enum, auto
 from random import Random
@@ -41,10 +40,6 @@ type Session = tuple[PairedTimes, ...]
 class Observation:
     trial: Trial
     sessions: tuple[Session, ...]
-
-    def pairs(self) -> Iterator[PairedTimes]:
-        for session in self.sessions:
-            yield from session
 
 
 class NotMeasured(Enum):
@@ -113,6 +108,13 @@ class Unclear:
 
 
 type Verdict = SavesTime | SomeSizesOnly | NoGain | Unclear
+
+
+def promised_sizes(verdict: Verdict) -> set[int]:
+    """A table that was slower takes back what the other tables promise."""
+    if isinstance(verdict, Unclear):
+        return set()
+    return {size.returned_rows for size in verdict.sizes if size.saves_time}
 
 
 @dataclass(frozen=True)

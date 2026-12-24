@@ -71,8 +71,11 @@ def test_times_mean_nothing_without_a_proof(answer: NotProven) -> None:
     assert replay(SPEED, answer) is answer
 
 
-def test_other_rules_make_the_times_stale() -> None:
-    assert replay(replace(SPEED, rules=SPEED.rules + 1)) is UnusableTimes.OTHER_RULES
+@pytest.mark.parametrize("difference", [-1, 1])
+def test_older_and_newer_rules_make_the_times_stale(difference: int) -> None:
+    speed = replace(SPEED, rules=SPEED.rules + difference)
+
+    assert replay(speed) is UnusableTimes.OTHER_RULES
 
 
 FIRST, *REST = SPEED.tables
@@ -85,8 +88,10 @@ def with_first(**change: object) -> SpeedEvidence:
 @pytest.mark.parametrize(
     "speed",
     [
-        pytest.param(replace(SPEED, evidence="another"), id="other evidence"),
-        pytest.param(replace(SPEED, evidence="another", rules=99), id="other evidence and rules"),
+        pytest.param(replace(SPEED, evidence_fingerprint="another"), id="other evidence"),
+        pytest.param(
+            replace(SPEED, evidence_fingerprint="another", rules=99), id="other evidence and rules"
+        ),
         pytest.param(replace(SPEED, tables=()), id="no tables"),
         pytest.param(replace(SPEED, tables=tuple(REST)), id="first table missing"),
         pytest.param(replace(SPEED, tables=SPEED.tables[:-1]), id="last table missing"),

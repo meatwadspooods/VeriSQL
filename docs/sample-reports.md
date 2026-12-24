@@ -406,9 +406,10 @@ What this does not tell you:
 Stale
 
 This version of VeriSQL cannot use these times. The file says that they were measured by
-other rules. The change itself is proven: the Lean checker accepted it just now.
+other rules. That says nothing against the change itself.
 
-Next: run `verisql measure` again.
+Next: run `verisql measure` again. To check only the change, use `verisql replay` without
+--speed.
 ```
 
 ### 22. The times do not belong to the evidence
@@ -417,7 +418,8 @@ Next: run `verisql measure` again.
 Rejected
 
 Do not rely on these times. They do not belong to this evidence, or someone edited the
-file. The change itself is proven: the Lean checker accepted it just now.
+file. That says nothing against the change itself.
 
-Next: run `verisql measure` again.
+Next: run `verisql measure` again. To check only the change, use `verisql replay` without
+--speed.
 ```

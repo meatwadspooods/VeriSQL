@@ -69,6 +69,18 @@ def test_report_starts_like_its_sample(number: int, verdict: Verdict) -> None:
     assert "What this does not tell you:" in report
 
 
+def test_unclear_speed_promises_no_size() -> None:
+    report = report_on(Unclear(SLOWER))
+
+    assert "not certain enough" in report
+    assert "in every table" not in report
+
+
+@pytest.mark.parametrize("reason", [*NoExperiment, *NotMeasured])
+def test_every_reason_without_times_has_a_report(reason: NoExperiment | NotMeasured) -> None:
+    assert describe_speed(reason)
+
+
 def test_names_a_single_size_as_one() -> None:
     sizes = (*SIZES[:2], SIZES[3])
 

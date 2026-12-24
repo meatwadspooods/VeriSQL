@@ -4,6 +4,7 @@ from dataclasses import replace
 from typing import Any
 
 import pytest
+from checked_pairs import pair_on
 from table_facts import HOLDINGS
 
 from verisql.domain.binding import (
@@ -93,7 +94,8 @@ def test_measures_no_query_that_is_too_wide_for_an_index(
     width: int, expected: NoExperiment | None
 ) -> None:
     names = tuple(f"n{number}" for number in range(width))
-    result = plan_experiment(pair_on(BoundTable(TableName("demo", "wide"), names, (0,)), None))
+    table = BoundTable(TableName("demo", "wide"), names, (0,))
+    result = plan_experiment(pair_on(table, tuple(range(width))))
 
     assert (result if isinstance(result, NoExperiment) else None) is expected
 
@@ -111,15 +113,7 @@ def test_filter_on_the_whole_key_leaves_nothing_to_measure(
     key: tuple[int, ...], filtered: int | None, expected: NoExperiment | None
 ) -> None:
     condition = None if filtered is None else BoundColumnEquals(filtered, 7)
-    result = plan_experiment(
-        pair_on(BoundTable(TableName("demo", "example"), ("a", "b"), key), condition)
-    )
+    table = BoundTable(TableName("demo", "example"), ("a", "b"), key)
+    result = plan_experiment(pair_on(table, (0, 1), condition))
 
     assert (result if isinstance(result, NoExperiment) else None) is expected
-
-
-def pair_on(table: BoundTable, condition: BoundColumnEquals | None) -> CheckedPair:
-    """A pair that returns every column of the table."""
-    everything = tuple(range(len(table.columns)))
-    original = BoundQuery(table, Repeats.REMOVE, everything, condition)
-    return CheckedPair(original, replace(original, repeats=Repeats.KEEP), "text", "checker")

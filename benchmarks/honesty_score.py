@@ -4,11 +4,11 @@ These rules were fixed before the first result. Changing them afterwards would m
 """
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum
 
-from verisql.adapters.postgres_laboratory import Plan
-from verisql.domain.speed import PROMISED_GAIN_MS, Estimate, NotMeasured, Unclear, Verdict
+from verisql.adapters.query_plans import REMOVING_NODES, Plan, Step
+from verisql.domain.speed import PROMISED_GAIN_MS, Estimate, NotMeasured, Verdict, promised_sizes
 
 LIMIT_MS = PROMISED_GAIN_MS
 FEWEST_TABLES = 20
@@ -36,11 +36,18 @@ class StepsPair:
     @property
     def uses_sorted_index(self) -> bool:
         steps = self.original.steps
-        return len(steps) == 2 and "Unique" in steps[0] and "Index" in steps[1]
+        return len(steps) == 2 and steps[0].node == "Unique" and steps[1].index is not None
 
     @property
     def is_switched(self) -> bool:
-        return self.original.reading != self.candidate.reading
+        return find_reading(self.original) != find_reading(self.candidate)
+
+
+def find_reading(plan: Plan) -> tuple[Step, ...]:
+    """How the table is read, without the steps that remove repeated rows."""
+    kept = [step for step in plan.steps if step.node not in REMOVING_NODES]
+    # Merging only keeps the order of the rows from parallel workers.
+    return tuple(replace(step, node=step.node.replace("Gather Merge", "Gather")) for step in kept)
 
 
 @dataclass(frozen=True)
@@ -54,9 +61,7 @@ class TableScore:
 
     @property
     def promised(self) -> set[int]:
-        if isinstance(self.verdict, NotMeasured | Unclear):
-            return set()
-        return {size.returned_rows for size in self.verdict.sizes if size.saves_time}
+        return set() if isinstance(self.verdict, NotMeasured) else promised_sizes(self.verdict)
 
     @property
     def wrong(self) -> set[int]:

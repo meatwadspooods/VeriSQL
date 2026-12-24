@@ -7,6 +7,11 @@ from verisql.domain.query import Query
 from verisql.domain.refusal import Unsupported
 from verisql.domain.rewrite import CheckedPair, KeyNotReturned, NoDistinct, NotProven
 
+PROOF_LIMIT = """
+The proof covers a simplified model of SQL, not PostgreSQL itself. It is
+experimental until someone outside the project reviews it.
+"""
+
 UNSUPPORTED = """\
 Unsupported
 
@@ -41,7 +46,8 @@ Why: the answer leaves out part of the primary key ({missing}).
 Without the whole key, VeriSQL cannot rule out repeated rows, which DISTINCT would remove.
 """
 
-PROVEN = """\
+PROVEN = (
+    """\
 Proven the same, speed not measured
 
 This change gives the same answer, but VeriSQL does not know whether it is faster.
@@ -59,13 +65,14 @@ This relies on:
 - the primary key staying in place
 - nothing depending on the order of the rows, which VeriSQL cannot see
 - the other conditions in docs/contract.md
-
-The proof covers a simplified model of SQL, not PostgreSQL itself. It is
-experimental until someone outside the project reviews it.
+"""
+    + PROOF_LIMIT
+    + """\
 
 Next: you decide. To see from how many rows it saves time, save the evidence with --save
 and run `verisql measure` with that file.
 """
+)
 
 NOT_PROVEN = {
     NotProven.STALE: """\
@@ -113,7 +120,8 @@ NOTHING_SAVED = """\
 No evidence was saved, because nothing was proven.
 """
 
-HOLDS = """\
+HOLDS = (
+    """\
 The evidence holds
 
 Its parts belong together, and the change below gives the same answer.
@@ -130,12 +138,12 @@ This relies on:
   Add --check-table to compare them with your own table.
 - nothing depending on the order of the rows, which VeriSQL cannot see
 - the other conditions in docs/contract.md
-
-The proof covers a simplified model of SQL, not PostgreSQL itself. It is
-experimental until someone outside the project reviews it.
 """
+    + PROOF_LIMIT
+)
 
-HOLDS_FOR_CURRENT_TABLE = """\
+HOLDS_FOR_CURRENT_TABLE = (
+    """\
 The evidence holds
 
 Its parts belong together, and the change below gives the same answer.
@@ -151,10 +159,9 @@ This relies on:
 - the primary key staying in place
 - nothing depending on the order of the rows, which VeriSQL cannot see
 - the other conditions in docs/contract.md
-
-The proof covers a simplified model of SQL, not PostgreSQL itself. It is
-experimental until someone outside the project reviews it.
 """
+    + PROOF_LIMIT
+)
 
 DOES_NOT_HOLD = {
     NotProven.INCONCLUSIVE: NOT_PROVEN[NotProven.INCONCLUSIVE],
