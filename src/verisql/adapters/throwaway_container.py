@@ -89,9 +89,10 @@ class ThrowawayContainer:
         self.name = f"verisql_lab_{uuid4().hex}"
         self.stayed_behind = False
         """Whether it may still be there."""
-        self._start_has_ended = False
+        self._has_started = False
 
     def __enter__(self) -> Self:
+        self._has_started = False
         self.stayed_behind = True  # until its removal worked, because a signal can prevent that
         try:
             self._start()
@@ -124,9 +125,9 @@ class ThrowawayContainer:
     def _start(self) -> None:
         command = ("run", "--name", self.name, *RUN_OPTIONS, IMAGE, *SERVER)
         status, _ = self._docker.run(command, START_SECONDS)
-        self._start_has_ended = status >= 0  # below 0, something killed the command halfway
         if status != 0:
             raise ContainerError("Docker could not start PostgreSQL.")
+        self._has_started = True
         self._wait_until_ready()
 
     def _wait_until_ready(self) -> None:
@@ -145,7 +146,7 @@ class ThrowawayContainer:
             )
         except ContainerError:
             return
-        # Docker also reports success if there is no such container. After an interrupted start it
+        # Docker also reports success if there is no such container. If the start did not finish, it
         # can still appear, unless Docker names it as removed.
-        is_gone = self._start_has_ended or removed.strip() == self.name
+        is_gone = self._has_started or removed.strip() == self.name
         self.stayed_behind = status != 0 or not is_gone

@@ -14,7 +14,7 @@ DECIDE_A_RESULT = (
     "domain/experiment.py",
     "domain/speed.py",
 )
-KNOWN_RULES = {1: "271a68b228cfc25f35e8880a364585e3173c4d15d63e6d9be32ac5ffd0dc0fce"}
+KNOWN_RULES = {1: "22f217710bba4d6fc79f14aef356f5c37ca637b9974c8617bb5785a6e48fb70b"}
 
 
 def test_changed_rules_have_a_new_number() -> None:

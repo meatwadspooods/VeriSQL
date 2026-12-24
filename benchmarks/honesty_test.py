@@ -9,6 +9,7 @@ import json
 import random
 import sys
 from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -19,6 +20,8 @@ from new_tables import NEW_TABLES, NewTable, Shape
 from verisql.adapters.postgres_laboratory import PostgresLaboratory
 from verisql.adapters.private_file import require_free_place
 from verisql.adapters.throwaway_container import ThrowawayContainer, find_local_docker
+from verisql.cli.signals import predictable_signals
+from verisql.cli.terminal import tell
 from verisql.domain.experiment import SIZES, Experiment
 from verisql.domain.speed import Estimate, NotMeasured, SpeedPolicy, Verdict, estimate_saving
 
@@ -53,9 +56,20 @@ class NewTableTrial:
         return steps
 
 
+@contextmanager
+def open_laboratory() -> Iterator[PostgresLaboratory]:
+    container = ThrowawayContainer(find_local_docker())
+    try:
+        with container:
+            yield PostgresLaboratory(container)
+    finally:
+        if container.stayed_behind:
+            tell(f"Remove the container with `{container.removal_command}`.\n")
+
+
 def measure_table(table: NewTable, verdict: Verdict | NotMeasured) -> TableScore:
-    with ThrowawayContainer(find_local_docker()) as container:
-        trial = NewTableTrial(table, table.shape.plan(), PostgresLaboratory(container))
+    with open_laboratory() as laboratory:
+        trial = NewTableTrial(table, table.shape.plan(), laboratory)
         found = {size: trial.measure(size) for size in SIZES}
     return TableScore(
         table.name,
@@ -67,8 +81,8 @@ def measure_table(table: NewTable, verdict: Verdict | NotMeasured) -> TableScore
 
 def ask_verisql(shape: Shape) -> Verdict | NotMeasured:
     experiment = shape.plan()
-    with ThrowawayContainer(find_local_docker()) as container:
-        observations = PostgresLaboratory(container).run(experiment)
+    with open_laboratory() as laboratory:
+        observations = laboratory.run(experiment)
     if observations is NotMeasured.ANSWERS_DIFFER:
         raise RuntimeError(f"The answers differ: {shape.name}")  # nothing else matters then
     if isinstance(observations, NotMeasured):
@@ -127,4 +141,5 @@ def main(target: Path) -> None:
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    with predictable_signals():
+        main(Path(sys.argv[1]))

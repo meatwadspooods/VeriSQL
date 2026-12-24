@@ -151,9 +151,11 @@ def run_in_container(experiment: Experiment) -> tuple[Observation, ...] | NotMea
         with container:
             return PostgresLaboratory(container, show_progress).run(experiment)
     finally:
-        clear_progress()
-        if container.stayed_behind:
-            tell(CONTAINER_STAYED.format(command=container.removal_command))
+        try:
+            clear_progress()
+        finally:  # also if someone stops VeriSQL just now
+            if container.stayed_behind:
+                tell(CONTAINER_STAYED.format(command=container.removal_command))
 
 
 def exit_status(result: Analysis | CheckedPair | SpeedResult | UnusableTimes) -> int:

@@ -83,7 +83,7 @@ def test_container_that_does_not_start_is_removed(
         pytest.fail("It started a container.")
 
     assert SECRET not in str(raised.value)
-    assert not container.stayed_behind  # Docker answered, so there is nothing to warn about
+    assert container.stayed_behind  # no exit status proves that Docker has stopped working on it
     assert first_words(log) == ["version", "run", "rm"]
 
 
@@ -116,13 +116,29 @@ def test_interrupted_start_with_a_named_removal_does_not_warn(
     assert not interrupt_start(monkeypatch).stayed_behind
 
 
-def test_killed_start_without_a_named_removal_warns(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("end", ["kill -9 $$", "exit 143"])
+def test_stopped_start_without_a_named_removal_warns(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, end: str
 ) -> None:
-    """Something else can kill the Docker command while Docker still makes the container."""
-    fake_docker(tmp_path, monkeypatch, 'if [ "$1" = run ]; then kill -9 $$; fi')
+    """Something else can stop the Docker command while Docker still makes the container."""
+    fake_docker(tmp_path, monkeypatch, f'if [ "$1" = run ]; then {end}; fi')
 
     assert interrupt_start(monkeypatch).stayed_behind
+
+
+def test_earlier_start_says_nothing_about_the_next_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_docker(tmp_path, monkeypatch, "")
+    container = ThrowawayContainer(LocalDocker(LOCAL))
+    with container:
+        pass
+    fake_docker(tmp_path, monkeypatch, '[ "$1" != run ]')
+
+    with pytest.raises(ContainerError), container:
+        pytest.fail("It started.")
+
+    assert container.stayed_behind
 
 
 SLOW_START = 'if [ "$1" = run ]; then sleep 5; fi'

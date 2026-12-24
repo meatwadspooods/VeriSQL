@@ -239,6 +239,18 @@ def test_stop_during_the_removal_is_not_silent(
     assert "`docker --host unix:///nowhere rm --force verisql_lab_" in capsys.readouterr().err
 
 
+def test_stop_while_clearing_the_progress_is_not_silent(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(command, "find_local_docker", lambda: BrokenDocker("unix:///nowhere"))
+    monkeypatch.setattr(command, "clear_progress", lambda: sys.exit(143))
+
+    with pytest.raises(SystemExit):
+        command.run_in_container(EMPTY_EXPERIMENT)
+
+    assert "rm --force verisql_lab_" in capsys.readouterr().err
+
+
 def test_stop_just_before_the_removal_is_not_silent(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
