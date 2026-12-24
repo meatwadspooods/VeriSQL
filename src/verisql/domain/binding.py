@@ -25,6 +25,10 @@ class BoundTable:
     """The used columns, in the order of the table. All are integers that are never NULL."""
     primary_key: tuple[int, ...]
 
+    @property
+    def key_names(self) -> tuple[str, ...]:
+        return tuple(self.columns[position] for position in self.primary_key)
+
 
 @dataclass(frozen=True)
 class BoundColumnEquals:

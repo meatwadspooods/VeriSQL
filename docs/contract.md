@@ -59,6 +59,7 @@ The `holdings` table has the primary key `(account_id, asset_id)` and these two 
 | The checker times out, crashes or gives an unreadable answer | Inconclusive |
 | The query, table or tools changed after the check | Stale |
 | PostgreSQL's results disagree with the proof | Quarantined: the rule is switched off until the cause is found |
+| The candidate is proven the same, but nobody has measured its speed | Proven the same, speed not measured |
 | The candidate is proven the same but not measurably faster | Equivalent, with no measured gain |
 
 Having no duplicates in today's data is never enough. PostgreSQL must guarantee that there can never be any, and the primary key is the only such guarantee VeriSQL uses.
@@ -71,7 +72,7 @@ FROM schema_name.table_name
 [WHERE column = whole_number]
 ```
 
-Table and column names are lowercase, unquoted and at most 63 characters long, because PostgreSQL shortens longer ones. Names that PostgreSQL itself would put in quotes are declined, even where they would work without. Some of them mean something else: `SELECT user` returns the current database user, not a column. No column is returned twice, and `*` and renaming are not supported. A returned column can be used again in `WHERE`.
+Table and column names are lowercase, unquoted and at most 63 characters long, because PostgreSQL shortens longer ones. Names that PostgreSQL itself would put in quotes are declined, even where they would work without. Some of them mean something else: `SELECT user` returns the current database user, not a column. VeriSQL knows these words itself, so it declines them even without a database. No column is returned twice, and `*` and renaming are not supported. A returned column can be used again in `WHERE`.
 
 The number is zero or greater, has no extra zeros in front and fits PostgreSQL's `integer` type.
 
@@ -81,7 +82,7 @@ Keywords can be in any case. Words are separated by spaces, tabs or line breaks,
 
 ### Supported tables
 
-One ordinary, permanent table, in PostgreSQL's standard storage (`heap`), whose primary key is enforced, valid and checked immediately. The check must never be postponed, so a `DEFERRABLE` key is not supported, even one that starts as `INITIALLY IMMEDIATE`. A key that uses `WITHOUT OVERLAPS` is not supported either.
+One ordinary, permanent table, in PostgreSQL's standard storage (`heap`), whose primary key is enforced, valid and checked immediately, by an index that covers every row. The check must never be postponed, so a `DEFERRABLE` key is not supported, even one that starts as `INITIALLY IMMEDIATE`. A key that uses `WITHOUT OVERLAPS` is not supported either.
 
 The key must already be there in the snapshot of the database that the query reads. A transaction that started before the key was added can still see old repeated rows, so a result does not apply to it.
 
@@ -89,7 +90,7 @@ Every column in the query or the primary key is a required (`NOT NULL`) `integer
 
 ### Supported setup
 
-VeriSQL works only with PostgreSQL 19.0, because the evidence covers no other version. The session's `search_path` must be `pg_catalog` alone, so that a custom operator cannot replace the built-in `=`. Its `quote_all_identifiers` must be off, because PostgreSQL would otherwise put every name in quotes. Any other setup is an error, not a refusal, because the query is not the problem. The same goes for a lost connection or table details that cannot be read.
+VeriSQL works only with PostgreSQL 19.0, because the evidence covers no other version. It connects with the same settings as `psql`, except that its session can only read and has time limits. The session's `search_path` must be `pg_catalog` alone, so that a custom operator cannot replace the built-in `=`. Its `quote_all_identifiers` must be off, because PostgreSQL would otherwise put every name in quotes. Any other setup is an error, not a refusal, because the query is not the problem. The same goes for a lost connection or table details that cannot be read.
 
 VeriSQL reads the table's details at the start of a new transaction. PostgreSQL finds the tables and columns of a query by their newest names, even in an older transaction, so older details could describe the wrong column.
 

@@ -2,7 +2,7 @@
 
 VeriSQL will find unnecessary work in PostgreSQL queries, suggest a simpler query, and use [Lean 4](https://lean-lang.org) to prove that the answer stays the same. If it cannot be sure, it says no.
 
-> **Status: early development.** VeriSQL can read a simple query and its table, or refuse them with a reason, but it does not suggest anything yet and there is no command to run. The first rule is [proven in Lean](lean/README.md), for a simplified model of SQL. That proof is experimental until someone outside the project reviews it. This repository also holds the rules VeriSQL must follow, tests that show when the first rewrite is safe, and the checks that guard the code.
+> **Status: early development.** VeriSQL can suggest removing an unnecessary `DISTINCT` or say why not, but it cannot verify a suggestion yet, so do not use one. The first rule is [proven in Lean](lean/README.md), for a simplified model of SQL. That proof is experimental until someone outside the project reviews it. This repository also holds the rules VeriSQL must follow, tests that show when the first rewrite is safe, and the checks that guard the code.
 
 ## The first rewrite
 
@@ -16,6 +16,16 @@ SELECT DISTINCT account_id, units FROM demo.holdings;            -- DISTINCT mus
 
 VeriSQL only suggests changes. It never edits a query or a live database itself.
 
+## Try it
+
+After `make bootstrap` (see below), put one query in a file and run:
+
+```sh
+.venv/bin/verisql analyze query.sql
+```
+
+VeriSQL connects to the server that `psql` would use, for example with `PGHOST`, `PGDATABASE` and `PGUSER`. It needs PostgreSQL 19.0. It reads only what PostgreSQL knows about the table, never its rows, and it never runs your query. [Sample reports](docs/sample-reports.md) shows what it can answer.
+
 ## Run the checks
 
 You need Python 3.15, Make, and Docker with Compose. Docker must be running.
@@ -23,7 +33,7 @@ You need Python 3.15, Make, and Docker with Compose. Docker must be running.
 ```sh
 git clone https://github.com/meatwadspooods/VeriSQL.git
 cd VeriSQL
-make bootstrap  # creates .venv and installs the tools
+make bootstrap  # creates .venv and installs the tools and the verisql command
 make check      # runs the code checks and all tests
 ```
 

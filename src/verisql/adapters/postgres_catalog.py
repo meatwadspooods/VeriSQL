@@ -1,6 +1,7 @@
 """Reads what PostgreSQL guarantees about a table from its catalog. It never reads the table."""
 
 import json
+from contextlib import closing
 from typing import Any
 
 import psycopg
@@ -15,6 +16,19 @@ from verisql.domain.table import ColumnFacts, PrimaryKeyFacts, TableFacts
 
 SUPPORTED_VERSION = "19.0"  # the only version the evidence covers
 TRUSTED_SEARCH_PATH = "pg_catalog"
+
+CONNECT_SECONDS = 5
+# These replace the user's own settings, also those stored in the database for a login.
+SESSION_OPTIONS = " ".join(
+    f"-c {setting}"
+    for setting in (
+        f"search_path={TRUSTED_SEARCH_PATH}",
+        "quote_all_identifiers=off",
+        "default_transaction_read_only=on",
+        "statement_timeout=60s",
+        "lock_timeout=5s",
+    )
+)
 
 # One statement, so that all facts come from the same snapshot. It avoids `::regclass`, `pg_get_*`
 # and `has_*_privilege`, which look at the newest catalog instead. Every catalog table is written
@@ -101,6 +115,22 @@ WHERE namespace.nspname = %s AND class.relname = %s
 
 class CatalogError(Exception):
     """The catalog cannot be read or trusted. This is a problem with the setup, not the query."""
+
+
+def read_current_table_facts(name: TableName) -> TableFacts | Unsupported:
+    """Read the facts as they are now. A new connection always starts a new transaction."""
+    with closing(connect()) as connection:
+        return read_table_facts(connection, name)
+
+
+def connect() -> Connection[TupleRow]:
+    """Connect to the server that psql would use."""
+    try:
+        return psycopg.connect(connect_timeout=CONNECT_SECONDS, options=SESSION_OPTIONS)
+    except psycopg.Error as error:
+        raise CatalogError(
+            "PostgreSQL could not be reached. Check that psql can connect with the same settings."
+        ) from error
 
 
 def read_table_facts(connection: Connection[TupleRow], name: TableName) -> TableFacts | Unsupported:

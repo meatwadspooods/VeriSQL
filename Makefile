@@ -5,6 +5,7 @@ PYTHON := .venv/bin/python
 bootstrap:
 	python3.15 -m venv .venv
 	$(PYTHON) -m pip install --requirement requirements.txt
+	$(PYTHON) -m pip install --no-deps --editable .
 
 check: lint test
 

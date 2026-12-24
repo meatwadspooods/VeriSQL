@@ -1,64 +1,150 @@
 # Sample reports
 
-These two reports were written by hand. They show what VeriSQL should tell people, so the wording can be agreed before the code exists. The rules behind them are in the [contract](contract.md).
+These reports show what VeriSQL tells people. The rules behind them are in the [contract](contract.md).
 
 Every report answers three questions: is the query supported, what was proven, and is the new query faster?
 
-Both samples use the table `demo.holdings`, whose primary key is `(account_id, asset_id)`.
+All samples use the table `demo.holdings`, whose primary key is `(account_id, asset_id)`.
 
-## 1. A refusal
+## What `verisql analyze` says today
 
-> ### No safe rewrite found
->
-> **Keep your original query.** Removing `DISTINCT` could change its answer.
->
-> ```sql
-> SELECT DISTINCT account_id, units
-> FROM demo.holdings
-> ```
->
-> **Why:** the query does not return `asset_id`, which is part of the primary key. Two different rows can therefore look the same in the result, and `DISTINCT` is what removes the repeat.
->
-> **For example**, if account 7 holds 5 units each of assets 11 and 12:
->
-> | Query | Rows returned |
-> |---|---|
-> | With `DISTINCT` | `(7, 5)` |
-> | Without `DISTINCT` | `(7, 5)` and `(7, 5)` |
->
-> | Question | Answer |
-> |---|---|
-> | Is the query supported? | Yes |
-> | What was proven? | Nothing. There was no change to check. |
-> | Is a new query faster? | Not measured |
->
-> **What to do next:** nothing. This does not mean anything is wrong with your query.
+A test compares these four reports with what the command prints.
 
-## 2. A suggestion that has not been checked
+### 1. No safe rewrite, because the answer leaves out part of the key
 
-> ### Proposed, not verified
->
-> **Do not use this change yet.** It looks safe, but the proof has not been checked.
->
-> ```diff
-> -SELECT DISTINCT account_id, asset_id, units
-> +SELECT account_id, asset_id, units
->  FROM demo.holdings
->  WHERE account_id = 7
-> ```
->
-> **Why it was suggested:** the query returns the whole primary key, `account_id` and `asset_id`. No two rows in the table share both values, so `DISTINCT` should have no repeats to remove.
->
-> | Question | Answer |
-> |---|---|
-> | Is the query supported? | Yes |
-> | What was proven? | Nothing yet. The Lean checker has not accepted this change. |
-> | Is the new query faster? | Not measured |
->
-> **This relies on:** the primary key staying in place, and nothing depending on the order of the rows. If the table changes, this report no longer applies. VeriSQL cannot see whether row order matters to you, so please check.
->
-> **What a proof would cover:** a simplified model of SQL, not PostgreSQL itself.
->
-> **What to do next:** keep your original query unless a later report recommends the change. VeriSQL recommends one only after it is proven to give the same answer and measured to be faster.
->
-> VeriSQL has not changed your query or your database.
+If account 7 holds 5 units each of assets 11 and 12, this query returns `(7, 5)` once with `DISTINCT` and twice without it.
+
+```text
+No safe rewrite found
+
+Keep your original query. VeriSQL cannot show that its DISTINCT is unnecessary.
+
+    SELECT DISTINCT account_id, units
+    FROM demo.holdings
+
+Why: the answer leaves out part of the primary key (asset_id).
+Two rows that differ only there can look the same, and DISTINCT removes the repeat.
+
+Supported: yes
+Proven:    nothing, because there was no change to check
+Faster:    not measured
+
+Next: nothing to do. This does not mean that anything is wrong with your query.
+```
+
+### 2. No safe rewrite, because there is no `DISTINCT`
+
+```text
+No safe rewrite found
+
+Keep your original query. It has no DISTINCT to remove.
+
+    SELECT units
+    FROM demo.holdings
+    WHERE account_id = 7
+
+Supported: yes
+Proven:    nothing, because there was no change to check
+Faster:    not measured
+
+Next: nothing to do. This does not mean that anything is wrong with your query.
+```
+
+### 3. A query VeriSQL does not support
+
+This one is `SELECT random() FROM demo.holdings`.
+
+```text
+Unsupported
+
+VeriSQL cannot analyze this query, so it suggests nothing.
+
+Where: character 14
+Why:   This is not part of the supported form of a query.
+
+Supported: no
+Proven:    nothing
+Faster:    not measured
+
+Next: docs/contract.md lists the queries and tables that VeriSQL supports.
+```
+
+### 4. A suggestion that has not been checked
+
+```text
+Proposed, not verified
+
+Do not use this change yet. It looks safe, but nothing has proven it.
+
+  - SELECT DISTINCT account_id, asset_id, units
+  + SELECT account_id, asset_id, units
+    FROM demo.holdings
+    WHERE account_id = 7
+
+Why: the answer has the whole primary key (account_id, asset_id).
+No two rows share those values, so DISTINCT should have no repeats to remove.
+
+Supported: yes
+Proven:    nothing yet, because this version cannot run the Lean checker
+Faster:    not measured
+
+This relies on:
+- the primary key staying in place
+- nothing depending on the order of the rows, which VeriSQL cannot see
+
+Next: keep your original query. VeriSQL has not changed it or your database.
+```
+
+## What it will say later
+
+These are written by hand, so the wording can be agreed before the code exists.
+
+### 5. Proven the same, speed not measured
+
+```text
+Proven the same, speed not measured
+
+This change gives the same answer, but VeriSQL does not know whether it is faster.
+
+  - SELECT DISTINCT account_id, asset_id, units
+  + SELECT account_id, asset_id, units
+    FROM demo.holdings
+    WHERE account_id = 7
+
+Why: the answer has the whole primary key (account_id, asset_id).
+No two rows share those values, so DISTINCT has no repeats to remove.
+
+Supported: yes
+Proven:    the Lean checker accepted exactly this change
+Faster:    not measured
+
+This relies on:
+- the primary key staying in place
+- nothing depending on the order of the rows, which VeriSQL cannot see
+
+The proof covers a simplified model of SQL, not PostgreSQL itself. It is
+experimental until someone outside the project reviews it.
+
+Next: you decide. VeriSQL recommends a change only after it is measured to be faster.
+```
+
+### 6. The table changed
+
+```text
+Stale
+
+Do not use this change. The table is not the same as when the change was checked.
+
+Next: run the analysis again.
+```
+
+### 7. Saved evidence that still holds
+
+```text
+Still proven the same
+
+VeriSQL worked everything out again from the saved evidence, and the Lean checker
+accepted the same change.
+
+Table: not looked at. Add --check-table to compare it with the table as it is now.
+```

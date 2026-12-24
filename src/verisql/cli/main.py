@@ -1,0 +1,53 @@
+"""The `verisql` command."""
+
+import argparse
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+
+from verisql.adapters.postgres_catalog import CatalogError, read_current_table_facts
+from verisql.adapters.sql_reader import read_query
+from verisql.application.analyze_query import AnalyzeQuery
+from verisql.cli.report import describe
+from verisql.domain.query import LONGEST_TEXT
+
+FINISHED = 0  # a refusal is a result too
+COULD_NOT_FINISH = 1  # argparse uses 2 for a wrong command
+
+
+class QueryFileError(Exception):
+    """The file with the query cannot be used."""
+
+
+def main(arguments: Sequence[str] | None = None) -> int:
+    options = parse_options(arguments)
+    analysis = AnalyzeQuery(read_query, read_current_table_facts)
+    try:
+        report = describe(analysis.analyze(read_query_file(options.query_file)))
+    except (QueryFileError, CatalogError) as error:
+        # The cause is left out, because it can hold names, SQL or connection details.
+        print(f"verisql: {error}", file=sys.stderr)
+        return COULD_NOT_FINISH
+    print(report, end="")
+    return FINISHED
+
+
+def parse_options(arguments: Sequence[str] | None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        prog="verisql",
+        description="Find unnecessary work in a PostgreSQL query. VeriSQL never runs the query.",
+        epilog="VeriSQL connects like psql, for example with PGHOST, PGDATABASE and PGUSER.",
+    )
+    commands = parser.add_subparsers(required=True, metavar="COMMAND")
+    analyze = commands.add_parser("analyze", help="look for an unnecessary DISTINCT")
+    analyze.add_argument("query_file", type=Path, metavar="FILE", help="a file with one query")
+    return parser.parse_args(arguments)
+
+
+def read_query_file(path: Path) -> str:
+    """Read the text exactly as it is. One extra character is enough to see that it is too long."""
+    try:
+        with path.open(encoding="utf-8", newline="") as file:
+            return file.read(LONGEST_TEXT + 1)
+    except (OSError, UnicodeDecodeError) as error:
+        raise QueryFileError("The query file could not be read as UTF-8 text.") from error
