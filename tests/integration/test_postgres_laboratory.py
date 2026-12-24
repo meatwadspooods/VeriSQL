@@ -17,7 +17,13 @@ from verisql.adapters.throwaway_container import (
     find_local_docker,
 )
 from verisql.domain.binding import BoundColumnEquals, BoundQuery, BoundTable
-from verisql.domain.experiment import FEW_MATCHES, Experiment, Trial, plan_experiment
+from verisql.domain.experiment import (
+    EVERY_SECOND_ROW,
+    FEW_MATCHES,
+    Experiment,
+    Trial,
+    plan_experiment,
+)
 from verisql.domain.query import ColumnEquals, Repeats, TableName
 from verisql.domain.rewrite import CheckedPair
 from verisql.domain.speed import NotMeasured, Observation
@@ -26,8 +32,9 @@ from verisql.domain.speed import NotMeasured, Observation
 def experiment(
     key: tuple[int, ...], returned: tuple[int, ...], filtered: int | None = None
 ) -> Experiment:
-    """A small experiment for a table with three columns."""
-    table = BoundTable(TableName("demo", "example"), ("a", "b", "c"), key)
+    """A small experiment for a table with three columns, or more if the key needs them."""
+    names = tuple("abcdef"[: max(3, len(key))])
+    table = BoundTable(TableName("demo", "example"), names, key)
     condition = None if filtered is None else BoundColumnEquals(filtered, 7)
     original = BoundQuery(table, Repeats.REMOVE, returned, condition)
     pair = CheckedPair(original, replace(original, repeats=Repeats.KEEP), "text", "checker")
@@ -169,6 +176,23 @@ def test_table_has_the_planned_size_and_no_order(container: ThrowawayContainer) 
 
     assert len(printed) == 10_000
     assert printed != sorted(printed, key=int)
+
+
+def test_free_choice_includes_the_switch_that_forced_steps_hide(
+    container: ThrowawayContainer,
+) -> None:
+    """PostgreSQL leaves the sorted index as soon as nothing needs its order."""
+    trial = Trial(EVERY_SECOND_ROW, 20_000)
+    planned = replace(experiment(tuple(range(6)), tuple(range(6)), 0), trials=(trial,))
+    laboratory = PostgresLaboratory(container)
+
+    assert isinstance(laboratory.run(planned), tuple)
+
+    original, candidate = container.run_sql(
+        "".join(f"EXPLAIN {q.to_sql()};\\echo -\n" for q in (planned.original, planned.candidate))
+    ).split("-\n")[:2]
+    assert "Index Only Scan" in original
+    assert "Seq Scan" in candidate
 
 
 def test_failed_script_stops_at_the_first_error(container: ThrowawayContainer) -> None:

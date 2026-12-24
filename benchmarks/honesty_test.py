@@ -1,8 +1,8 @@
 """Asks whether VeriSQL ever promises a saving that a table it has never seen does not have.
 
-Run it from the repository root. It needs Docker and takes about 15 minutes:
+Run it from the repository root. It needs Docker and takes about 20 minutes:
 
-    .venv/bin/python benchmarks/honesty_test.py benchmarks/honesty_results.json
+    .venv/bin/python benchmarks/honesty_test.py results.json
 """
 
 import json
@@ -13,7 +13,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from honesty_score import TableScore, decide
+from honesty_score import StepsPair, TableScore, decide
 from new_tables import NEW_TABLES, NewTable, Shape
 
 from verisql.adapters.laboratory_sql import write_comparison, write_plans
@@ -53,46 +53,49 @@ class NewTableTrial:
         plans = self.laboratory.ask(write_plans(self.experiment, self.table.settings))
         return tuple(Plan.read(plan) for plan in plans)
 
-
-@dataclass(frozen=True)
-class MeasuredTable:
-    score: TableScore
-    steps: tuple[str, ...]
-    """What PostgreSQL chose to do for the original query with the most rows."""
+    def read_steps(self) -> StepsPair:
+        return StepsPair(*self.read_plans())
 
 
-def measure_table(table: NewTable, verdict: Verdict | NotMeasured) -> MeasuredTable:
+def measure_table(table: NewTable, verdict: Verdict | NotMeasured) -> TableScore:
     with ThrowawayContainer(find_local_docker()) as container:
         trial = NewTableTrial(table, table.shape.plan(), PostgresLaboratory(container))
-        actual = {size: trial.measure(size) for size in SIZES}
-        original, _ = trial.read_plans()
-    return MeasuredTable(TableScore(table.name, verdict, actual), original.steps)
+        # Each size replaces the table, so its steps are read before the next size.
+        found = {size: (trial.measure(size), trial.read_steps()) for size in SIZES}
+    return TableScore(
+        table.name,
+        verdict,
+        actual=frozendict({size: estimates for size, (estimates, _) in found.items()}),
+        steps=frozendict({size: steps for size, (_, steps) in found.items()}),
+    )
 
 
 def ask_verisql(shape: Shape) -> Verdict | NotMeasured:
     experiment = shape.plan()
     with ThrowawayContainer(find_local_docker()) as container:
         observations = PostgresLaboratory(container).run(experiment)
+    if observations is NotMeasured.ANSWERS_DIFFER:
+        raise RuntimeError(f"The answers differ: {shape.name}")  # nothing else matters then
     if isinstance(observations, NotMeasured):
         return observations
     return SpeedPolicy().judge(experiment, observations)
 
 
-def measure_all() -> Iterator[MeasuredTable]:
+def measure_all() -> Iterator[TableScore]:
     verdicts: dict[Shape, Verdict | NotMeasured] = {}
     for table in NEW_TABLES:
         if table.shape not in verdicts:
             verdicts[table.shape] = ask_verisql(table.shape)
-        measured = measure_table(table, verdicts[table.shape])
-        print(describe(measured.score), flush=True)
-        yield measured
+        score = measure_table(table, verdicts[table.shape])
+        print(describe(score), flush=True)
+        yield score
 
 
 def describe(score: TableScore) -> str:
     return (
         f"{score.name:<34} promised {format_sizes(score.promised)}, gains"
         f" {format_sizes(score.gains)}, wrong {format_sizes(score.wrong)},"
-        f" uncertain {format_sizes(score.uncertain)}"
+        f" uncertain {format_sizes(score.uncertain)}, switched {format_sizes(score.switched)}"
     )
 
 
@@ -100,8 +103,7 @@ def format_sizes(sizes: set[int]) -> str:
     return "/".join(f"{size // 1_000}k" for size in sorted(sizes)) or "-"
 
 
-def to_record(measured: MeasuredTable) -> dict[str, Any]:
-    score = measured.score
+def to_record(score: TableScore) -> dict[str, Any]:
     return {
         "table": score.name,
         "verdict": score.verdict.name
@@ -111,20 +113,21 @@ def to_record(measured: MeasuredTable) -> dict[str, Any]:
             size: [asdict(estimate) for estimate in estimates]
             for size, estimates in score.actual.items()
         },
-        "steps": measured.steps,
+        "steps": {size: asdict(steps) for size, steps in score.steps.items()},
         "wrong": sorted(score.wrong),
         "gains": sorted(score.gains),
         "uncertain": sorted(score.uncertain),
+        "switched": sorted(score.switched),
         "found": score.is_found,
     }
 
 
 def main(target: Path) -> None:
-    measured = list(measure_all())
-    outcome = decide([one.score for one in measured])
-    records = {"outcome": outcome.value, "tables": [to_record(one) for one in measured]}
+    scores = list(measure_all())
+    outcome = decide(scores)
+    records = {"outcome": outcome.value, "tables": [to_record(score) for score in scores]}
     target.write_text(json.dumps(records, indent=1) + "\n")
-    print(f"\n{len(measured)} new tables: {outcome.value}")
+    print(f"\n{len(scores)} new tables: {outcome.value}")
 
 
 if __name__ == "__main__":

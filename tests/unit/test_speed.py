@@ -78,7 +78,8 @@ def test_gain_that_ends_before_the_largest_size_is_some_sizes_only() -> None:
 
 
 def test_nothing_over_the_limit_is_no_gain() -> None:
-    assert isinstance(judge(by_size(0, 0.5, 1)), NoGain)  # exactly 1 ms is not more than 1 ms
+    assert isinstance(judge(by_size(0, 0.5, 1.25)), NoGain)
+    assert isinstance(judge(by_size(0, 0.5, 1.26)), SavesTime)
 
 
 @pytest.mark.parametrize("weak", [(0.5, 3.0), (3.0, 0.5)])
@@ -130,6 +131,17 @@ def test_a_few_wild_pairs_change_nothing() -> None:
     estimate = estimate_saving(session(3, (500.0, -50.0, *STEADY[:28])), seed=1)
 
     assert (estimate.median, estimate.low, estimate.high) == (3, 3, 3)
+
+
+@pytest.mark.parametrize(
+    ("original", "candidate", "saved"),
+    [(4.004, 3.004, 1.0), (4.251, 3.001, 1.25), (2.9, 3.0, -0.1)],
+)
+def test_exact_savings_stay_exact(original: float, candidate: float, saved: float) -> None:
+    """Otherwise 1 ms could count as more or as less than 1 ms."""
+    estimate = estimate_saving((PairedTimes(original, candidate),) * 30, seed=1)
+
+    assert (estimate.median, estimate.low, estimate.high) == (saved, saved, saved)
 
 
 def test_interval_holds_the_middle_95_percent() -> None:

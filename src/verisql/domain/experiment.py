@@ -23,6 +23,7 @@ class Method(Enum):
     PRESORTED = auto()  # rows arrive sorted from an index, so repeats are next to each other
     HASHING = auto()  # it remembers every row in memory
     SORTING = auto()  # it sorts the rows first, on disk if there are many
+    FREE_CHOICE = auto()  # it decides alone, and may read the table in another way without DISTINCT
 
 
 @dataclass(frozen=True)
@@ -39,8 +40,12 @@ PRESORTED = TableKind("rows arrive sorted", Method.PRESORTED)
 IN_MEMORY = TableKind("in memory", Method.HASHING)
 SORTING = TableKind("sorting", Method.SORTING)
 WIDE_ROWS = TableKind("wide rows", Method.HASHING, unused_characters=400)
+EVERY_ROW = TableKind("free choice, every row", Method.FREE_CHOICE, rows_per_match=1)
+EVERY_SECOND_ROW = TableKind("free choice, every second row", Method.FREE_CHOICE)
 FEW_MATCHES = TableKind("few matches", Method.HASHING, rows_per_match=10)
-KINDS = (PRESORTED, IN_MEMORY, SORTING, WIDE_ROWS, FEW_MATCHES)
+KINDS = (PRESORTED, IN_MEMORY, SORTING, WIDE_ROWS, EVERY_ROW, EVERY_SECOND_ROW, FEW_MATCHES)
+KINDS_FOR_WHERE = (EVERY_SECOND_ROW, FEW_MATCHES)
+"""Without WHERE every row is returned, so these would repeat other tables."""
 
 
 @dataclass(frozen=True)
@@ -89,8 +94,7 @@ def fixes_whole_key(query: BoundQuery) -> bool:
 
 
 def build_experiment(original: BoundQuery, candidate: BoundQuery) -> Experiment:
-    # Without WHERE every row is returned, so no table can have few matches.
-    kinds = [kind for kind in KINDS if original.filter or kind != FEW_MATCHES]
+    kinds = [kind for kind in KINDS if original.filter or kind not in KINDS_FOR_WHERE]
     return Experiment(
         original.to_query(),
         candidate.to_query(),

@@ -29,6 +29,9 @@ REMOVAL_STEPS = {
     Method.HASHING: ("Node Type: Aggregate Strategy: Hashed",),
     Method.SORTING: ("Node Type: Unique", "Node Type: Sort"),
 }
+REMOVING_NODES = ("Unique", "Aggregate", "Sort", "Incremental Sort")
+REMOVAL_ON_DISK = ("Node Type: Aggregate Strategy: Hashed on disk",)
+SORTED_INDEX = re.compile(r"Node Type: Index Only Scan Index Name: \w+(?: Index Cond: (.+))?")
 
 
 @dataclass(frozen=True)
@@ -42,6 +45,14 @@ class Plan:
     def read(cls, printed: str) -> Self:
         plan = json.loads(printed)[0]["Plan"]
         return cls(tuple(describe_steps(plan)), plan["Actual Rows"])
+
+    @property
+    def reading(self) -> tuple[str, ...]:
+        """How the table is read, without the steps that remove repeated rows."""
+        removing = tuple(f"Node Type: {node}" for node in REMOVING_NODES)
+        kept = (step for step in self.steps if not step.startswith(removing))
+        # Merging only keeps the order of the rows from parallel workers.
+        return tuple(step.replace("Gather Merge", "Gather") for step in kept)
 
 
 def describe_steps(plan: dict[str, Any]) -> Iterator[str]:
@@ -58,8 +69,33 @@ def judge_plans(trial: Trial, original: Plan, candidate: Plan) -> NotMeasured | 
         return NotMeasured.ANSWERS_DIFFER
     if original.rows != trial.returned_rows:
         return NotMeasured.WRONG_ROW_COUNT
-    is_expected = original.steps == REMOVAL_STEPS[trial.kind.method] + candidate.steps
+    is_expected = has_expected_steps(trial.kind.method, original, candidate)
     return None if is_expected else NotMeasured.OTHER_STEPS
+
+
+def has_expected_steps(method: Method, original: Plan, candidate: Plan) -> bool:
+    if candidate.steps != candidate.reading:
+        return False
+    if method is Method.FREE_CHOICE:
+        return reads_alike(original, candidate) or leaves_index(original, candidate)
+    return original.steps == REMOVAL_STEPS[method] + candidate.steps
+
+
+def reads_alike(original: Plan, candidate: Plan) -> bool:
+    """The original only adds one of the known ways to remove repeats."""
+    removals = (*REMOVAL_STEPS.values(), REMOVAL_ON_DISK)
+    return any(original.steps == removal + candidate.steps for removal in removals)
+
+
+def leaves_index(original: Plan, candidate: Plan) -> bool:
+    """Only the original needs sorted rows. The candidate reads the whole table instead."""
+    if len(original.steps) != 2 or original.steps[0] != "Node Type: Unique":
+        return False
+    index = SORTED_INDEX.fullmatch(original.steps[1])
+    if index is None:
+        return False
+    condition = f" Filter: {index[1]}" if index[1] else ""
+    return candidate.steps == (f"Node Type: Seq Scan{condition}",)
 
 
 @dataclass(frozen=True)

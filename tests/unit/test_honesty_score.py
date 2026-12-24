@@ -3,8 +3,9 @@
 from dataclasses import replace
 
 import pytest
-from honesty_score import Outcome, TableScore, decide
+from honesty_score import Outcome, StepsPair, TableScore, decide
 
+from verisql.adapters.postgres_laboratory import Plan
 from verisql.domain.speed import Estimate, NoGain, NotMeasured, SavesTime, SizeResult, Unclear
 
 GAIN = Estimate(median=3, low=2, high=4)
@@ -18,8 +19,27 @@ PROMISED = SavesTime((TOO_LITTLE, SAVES), from_rows=2)
 NOT_PROMISED = NoGain((TOO_LITTLE, replace(SAVES, saves_time=False)))
 
 
+SCAN = "Node Type: Seq Scan"
+INDEX = "Node Type: Index Only Scan Index Name: one"
+HASH = "Node Type: Aggregate Strategy: Hashed"
+GATHER = "Node Type: Gather"
+
+
+def steps_pair(original: tuple[str, ...], candidate: tuple[str, ...]) -> StepsPair:
+    return StepsPair(Plan(original, rows=1), Plan(candidate, rows=1))
+
+
+HASHED = steps_pair((HASH, SCAN), (SCAN,))
+SORTED = steps_pair(("Node Type: Unique", INDEX), (INDEX,))
+SWITCHED = steps_pair(("Node Type: Unique", INDEX), (SCAN,))
+
+
 def table(small: Estimate, large: Estimate, verdict: object = PROMISED) -> TableScore:
-    return TableScore("table", verdict, {1: (small, small), 2: (large, large)})  # type: ignore[arg-type]
+    return measured({1: (small, small), 2: (large, large)}, verdict)
+
+
+def measured(actual: dict[int, tuple[Estimate, ...]], verdict: object = PROMISED) -> TableScore:
+    return TableScore("table", verdict, actual, {1: HASHED, 2: SWITCHED})  # type: ignore[arg-type]
 
 
 FOUND = table(NOTHING, GAIN)
@@ -31,8 +51,8 @@ WRONG = table(NOTHING, NOTHING)
 def test_promise_is_wrong_if_either_session_saved_less_than_the_limit() -> None:
     assert FOUND.wrong == set()
     assert WRONG.wrong == {2}
-    assert TableScore("table", PROMISED, {1: (GAIN, GAIN), 2: (GAIN, ALMOST)}).wrong == {2}
-    assert TableScore("table", PROMISED, {1: (GAIN, GAIN), 2: (ALMOST, GAIN)}).wrong == {2}
+    assert measured({1: (GAIN, GAIN), 2: (GAIN, ALMOST)}).wrong == {2}
+    assert measured({1: (GAIN, GAIN), 2: (ALMOST, GAIN)}).wrong == {2}
 
 
 def test_uncertain_saving_above_the_limit_is_not_wrong_and_no_gain() -> None:
@@ -42,7 +62,7 @@ def test_uncertain_saving_above_the_limit_is_not_wrong_and_no_gain() -> None:
 
 
 def test_sessions_that_disagree_are_uncertain() -> None:
-    score = TableScore("table", NOT_PROMISED, {1: (GAIN, NOTHING), 2: (GAIN, GAIN)})
+    score = measured({1: (GAIN, NOTHING), 2: (GAIN, GAIN)}, NOT_PROMISED)
 
     assert (score.uncertain, score.gains) == ({1}, {2})
 
@@ -75,3 +95,28 @@ def test_unclear_speed_promises_nothing(silent: object) -> None:
 )
 def test_outcome_follows_the_plan(tables: list[TableScore], expected: Outcome) -> None:
     assert decide(tables) is expected
+
+
+def test_knows_which_plans_use_a_sorted_index_and_which_switch() -> None:
+    assert [steps.uses_sorted_index for steps in (HASHED, SORTED, SWITCHED)] == [False, True, True]
+    assert [steps.is_switched for steps in (HASHED, SORTED, SWITCHED)] == [False, False, True]
+    assert FOUND.switched == {2}
+
+
+def test_parallel_workers_for_one_query_only_are_a_switch() -> None:
+    assert not steps_pair((HASH, GATHER, HASH, SCAN), (GATHER, SCAN)).is_switched
+    assert steps_pair((HASH, GATHER, SCAN), (SCAN,)).is_switched
+    merged = ("Node Type: Unique", "Node Type: Gather Merge", "Node Type: Sort", SCAN)
+    assert not steps_pair(merged, (GATHER, SCAN)).is_switched
+
+
+@pytest.mark.parametrize(
+    ("kinds", "expected"),
+    [
+        ([HASHED] * 10 + [SORTED] * 5 + [SWITCHED] * 5, Outcome.PASSED),
+        ([HASHED] * 11 + [SORTED] * 4 + [SWITCHED] * 5, Outcome.DOES_NOT_COUNT),
+        ([HASHED] * 10 + [SORTED] * 6 + [SWITCHED] * 4, Outcome.DOES_NOT_COUNT),
+    ],
+)
+def test_counts_only_with_enough_hard_tables(kinds: list[StepsPair], expected: Outcome) -> None:
+    assert decide([replace(FOUND, steps={2: steps}) for steps in kinds]) is expected

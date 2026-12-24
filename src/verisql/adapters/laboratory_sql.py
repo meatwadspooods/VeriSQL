@@ -8,13 +8,17 @@ from verisql.domain.query import Query
 SEPARATOR = "-- next part --"
 
 # PostgreSQL would choose one method by itself. These settings make it use the one to measure, for
-# both queries alike. So the difference is only the work that removes repeated rows.
+# both queries alike. So the difference is only the work that removes repeated rows. A free choice
+# shows what else changes when PostgreSQL does not have to remove them.
 CHOOSE_METHOD = {
     Method.PRESORTED: ("hashagg", "sort", "incremental_sort", "seqscan", "bitmapscan"),
     Method.HASHING: ("sort", "incremental_sort", "indexscan", "indexonlyscan"),
     Method.SORTING: ("hashagg", "incremental_sort", "indexscan", "indexonlyscan"),
+    Method.FREE_CHOICE: (),
 }
-MEMORY = {Method.PRESORTED: "4MB", Method.HASHING: "256MB", Method.SORTING: "4MB"}  # 4MB is normal
+NORMAL_MEMORY = "4MB"
+MORE_MEMORY = {Method.HASHING: "256MB"}
+HAS_SORTED_INDEX = (Method.PRESORTED, Method.FREE_CHOICE)
 
 
 def write_table(experiment: Experiment, trial: Trial) -> str:
@@ -24,16 +28,22 @@ def write_table(experiment: Experiment, trial: Trial) -> str:
     total = trial.returned_rows * (trial.kind.rows_per_match if condition else 1)
     columns = "".join(f"{name} integer NOT NULL, " for name in experiment.columns)
     values = ", ".join(write_value(experiment, trial, name) for name in experiment.columns)
-    script = f"""
+    # The index comes before the rows, as in most real tables. Later it would be more compact.
+    return f"""
 DROP SCHEMA IF EXISTS {LAB_TABLE.schema} CASCADE;
 CREATE SCHEMA {LAB_TABLE.schema};
 CREATE TABLE {table} ({columns}unused text, PRIMARY KEY ({", ".join(experiment.key)}));
+{write_sorted_index(experiment, trial)}
 INSERT INTO {table} SELECT {values}, repeat('x', {trial.kind.unused_characters})
 FROM generate_series(0, {total - 1}) AS i ORDER BY md5(i::text);
+VACUUM (ANALYZE) {table};
 """
-    if trial.kind.method is Method.PRESORTED:
-        script += f"CREATE INDEX ON {table} ({', '.join(filter_first(experiment))});\n"
-    return f"{script}VACUUM (ANALYZE) {table};\n"
+
+
+def write_sorted_index(experiment: Experiment, trial: Trial) -> str:
+    if trial.kind.method not in HAS_SORTED_INDEX:
+        return ""
+    return f"CREATE INDEX ON {LAB_TABLE.to_sql()} ({', '.join(filter_first(experiment))});"
 
 
 def write_value(experiment: Experiment, trial: Trial, name: str) -> str:
@@ -84,10 +94,9 @@ def join_parts(*parts: str) -> str:
 
 def write_settings(method: Method) -> str:
     choices = "".join(f"SET enable_{step} = off;\n" for step in CHOOSE_METHOD[method])
+    memory = MORE_MEMORY.get(method, NORMAL_MEMORY)
     # Parallel workers could help only one of the queries.
-    return (
-        f"{choices}SET work_mem = '{MEMORY[method]}';\nSET max_parallel_workers_per_gather = 0;\n"
-    )
+    return f"{choices}SET work_mem = '{memory}';\nSET max_parallel_workers_per_gather = 0;\n"
 
 
 def write_timing(queries: Iterator[Query], settings: str) -> str:

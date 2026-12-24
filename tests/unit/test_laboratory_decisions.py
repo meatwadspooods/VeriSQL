@@ -10,7 +10,14 @@ from verisql.adapters.laboratory_sql import SEPARATOR
 from verisql.adapters.postgres_laboratory import PostgresLaboratory
 from verisql.adapters.throwaway_container import ContainerError, LocalDocker, ThrowawayContainer
 from verisql.domain.binding import BoundQuery, BoundTable
-from verisql.domain.experiment import IN_MEMORY, PRESORTED, SORTING, Experiment, Trial
+from verisql.domain.experiment import (
+    EVERY_ROW,
+    IN_MEMORY,
+    PRESORTED,
+    SORTING,
+    Experiment,
+    Trial,
+)
 from verisql.domain.experiment import plan_experiment as plan
 from verisql.domain.query import Repeats, TableName
 from verisql.domain.rewrite import CheckedPair
@@ -22,6 +29,8 @@ DISTINCT_MS = 5_000.0
 Step = dict[str, Any]
 SCAN: Step = {"Node Type": "Seq Scan"}
 INDEX: Step = {"Node Type": "Index Only Scan", "Index Name": "one"}
+INDEX_PART: Step = {**INDEX, "Index Cond": "(c1 = 0)"}
+SCAN_PART: Step = {**SCAN, "Filter": "(c1 = 0)"}
 UNIQUE: Step = {"Node Type": "Unique"}
 SORT: Step = {"Node Type": "Sort"}
 HASH: Step = {"Node Type": "Aggregate", "Strategy": "Hashed", "HashAgg Batches": 1}
@@ -186,6 +195,65 @@ def test_other_steps_are_not_measured(
     container = PreparedContainer(Answers(original=original, candidate=candidate))
 
     assert Laboratory(container).run() is NotMeasured.OTHER_STEPS
+
+
+@pytest.mark.parametrize(
+    ("original", "candidate"),
+    [
+        pytest.param((UNIQUE, INDEX), (INDEX,), id="both read the index"),
+        pytest.param((HASH, SCAN), (SCAN,), id="both read the table"),
+        pytest.param(({**HASH, "HashAgg Batches": 5}, SCAN), (SCAN,), id="not in memory"),
+        pytest.param((UNIQUE, SORT, SCAN), (SCAN,), id="sorting"),
+        pytest.param((UNIQUE, INDEX), (SCAN,), id="leaves the index"),
+        pytest.param((UNIQUE, INDEX_PART), (SCAN_PART,), id="leaves the index with a condition"),
+    ],
+)
+def test_free_choice_accepts_the_same_reading_and_the_known_switch(
+    original: tuple[Step, ...], candidate: tuple[Step, ...]
+) -> None:
+    assert isinstance(run_free_choice(original, candidate), tuple)
+
+
+@pytest.mark.parametrize(
+    ("original", "candidate"),
+    [
+        pytest.param((SCAN,), (SCAN,), id="nothing removed"),
+        pytest.param((INDEX,), (SCAN,), id="nothing removed, but a switch"),
+        pytest.param((HASH, INDEX), (SCAN,), id="switch without a need for order"),
+        pytest.param((UNIQUE, SCAN), (INDEX,), id="switch to the index"),
+        pytest.param((UNIQUE, INDEX_PART), (SCAN,), id="condition lost"),
+        pytest.param((UNIQUE, INDEX), (SCAN_PART,), id="condition added"),
+        pytest.param(
+            (UNIQUE, INDEX_PART), ({**SCAN, "Filter": "(c1 = 1)"},), id="another condition"
+        ),
+        pytest.param((UNIQUE, INDEX), (HASH, SCAN), id="candidate also removes"),
+        pytest.param((HASH, UNIQUE, INDEX), (UNIQUE, INDEX), id="both remove"),
+        pytest.param(
+            (UNIQUE, {**INDEX, "Filter": "(c1 = 0)"}), (SCAN,), id="condition outside the index"
+        ),
+        pytest.param((UNIQUE, INDEX), ({"Node Type": "Bitmap Heap Scan"},), id="unknown switch"),
+        pytest.param(
+            (UNIQUE, {**INDEX, "Node Type": "Index Scan"}), (SCAN,), id="index with the table"
+        ),
+    ],
+)
+def test_free_choice_refuses_every_other_switch(
+    original: tuple[Step, ...], candidate: tuple[Step, ...]
+) -> None:
+    assert run_free_choice(original, candidate) is NotMeasured.OTHER_STEPS
+
+
+def run_free_choice(
+    original: tuple[Step, ...], candidate: tuple[Step, ...]
+) -> tuple[Observation, ...] | NotMeasured:
+    container = PreparedContainer(Answers(original=original, candidate=candidate))
+    return Laboratory(container, trials=(Trial(EVERY_ROW, ROWS),)).run()
+
+
+def test_known_switch_is_refused_where_postgresql_has_no_choice() -> None:
+    container = PreparedContainer(Answers(original=(UNIQUE, INDEX), candidate=(SCAN,)))
+
+    assert Laboratory(container, trials=(Trial(PRESORTED, ROWS),)).run() is NotMeasured.OTHER_STEPS
 
 
 def test_pairs_the_times_of_neighbours_in_a_balanced_random_order() -> None:

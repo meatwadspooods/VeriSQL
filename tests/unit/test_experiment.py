@@ -13,6 +13,7 @@ from verisql.domain.binding import (
     bind_query,
 )
 from verisql.domain.experiment import (
+    EVERY_SECOND_ROW,
     FEW_MATCHES,
     KINDS,
     SIZES,
@@ -62,7 +63,7 @@ def test_tries_every_kind_of_table_with_every_size() -> None:
 
     assert filtered.trials == tuple(Trial(kind, size) for kind in KINDS for size in SIZES)
     assert set(filtered.trials) - set(whole_table.trials) == {
-        Trial(FEW_MATCHES, size) for size in SIZES
+        Trial(kind, size) for kind in (EVERY_SECOND_ROW, FEW_MATCHES) for size in SIZES
     }
 
 

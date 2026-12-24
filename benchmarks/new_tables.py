@@ -1,4 +1,4 @@
-"""The tables of the honesty test. None of them was used to design the experiment.
+"""The tables of the second honesty test. None of them was used to design the experiment.
 
 Each one is unlike the experiment's own tables in at least one way that real tables often are. In
 all of them PostgreSQL chooses by itself how to read the table and how to remove repeated rows.
@@ -23,6 +23,8 @@ class Shape:
     filtered: int | None = None
 
     def plan(self) -> Experiment:
+        if {*self.key, *self.returned, self.filtered} - {None} != set(range(self.width)):
+            raise ValueError("A column of the shape is not used.")
         names = tuple(f"n{number}" for number in range(self.width))
         condition = None if self.filtered is None else BoundColumnEquals(self.filtered, 7)
         table = BoundTable(TableName("demo", "example"), names, self.key)
@@ -77,124 +79,93 @@ NO_AUTOVACUUM = "WITH (autovacuum_enabled = off)"
 MATCH = "CASE WHEN i < {rows} THEN 0 ELSE 1 + i % 1000 END"
 # Large positive and negative numbers in no order. No two rows get the same one.
 RANDOM = "(i::bigint * 2654435761 % 4294967296 - 2147483648)::integer"
-CHANGE_EVERY_ROW = "UPDATE lab.example SET unused = unused || 'x';\n"
-LOAD_MATCHES_AFTER_ANALYZE = """
-CREATE TEMPORARY TABLE kept AS SELECT * FROM lab.example WHERE c1 = 0;
-DELETE FROM lab.example WHERE c1 = 0;
-VACUUM (ANALYZE) lab.example;
-INSERT INTO lab.example SELECT * FROM kept;
-"""
+SIXTY_LETTERS = "repeat('y', 60)"
+TWO_HUNDRED_LETTERS = "repeat(md5(i::text), 6)"
 
-ACCOUNT = Shape("one account", 3, key=(0, 1), returned=(0, 1, 2), filtered=0)
-WHOLE = Shape("whole table", 2, key=(0,), returned=(0, 1))
-LONG_KEY = Shape(
-    "six key columns", 6, key=(0, 1, 2, 3, 4, 5), returned=(0, 1, 2, 3, 4, 5), filtered=0
-)
-ONLY_KEY = Shape("only the key", 2, key=(0,), returned=(0,), filtered=1)
-REVERSED = Shape("key in reverse", 2, key=(0, 1), returned=(1, 0))
-STATUS = Shape("one status", 5, key=(0, 1, 2), returned=(2, 4, 0, 1), filtered=3)
 
-ACCOUNT_VALUES = (MATCH, "i", "i % 100")
-LONG_VALUES = (MATCH, "i / 100000", "i / 10000", "i / 1000", "i / 100", "i")
-STATUS_VALUES = ("i % 50", "i", "i % 7", MATCH, RANDOM)
+def with_index(columns: str) -> str:
+    return f"CREATE INDEX ON lab.example ({columns});\n{CLEAN}"
+
+
+THREE = Shape("three key columns", 3, key=(0, 1, 2), returned=(0, 1, 2), filtered=0)
+WHOLE_THREE = Shape("whole table, three key columns", 3, key=(0, 1, 2), returned=(2, 0, 1))
+EIGHT = Shape("eight key columns", 8, key=tuple(range(8)), returned=tuple(range(8)), filtered=0)
+EVENT = Shape("one kind of event", 3, key=(0,), returned=(0, 1), filtered=2)
+TEN = Shape("ten columns", 10, key=(0,), returned=tuple(range(10)))
+ONE = Shape("one column", 1, key=(0,), returned=(0,))
+
+THREE_VALUES = (MATCH, "i / 50", "i")
+WHOLE_THREE_VALUES = ("i / 10000", "i / 100", "i")
+EIGHT_VALUES = (MATCH, "1", "2", "i / 5000", "i / 500", "i / 50", "i / 5", "i")
+EVENT_VALUES = ("i", "i % 500", MATCH)
+TEN_VALUES = ("i", "i % 2", "i % 3", "i % 5", "1", "i / 7", RANDOM, "0", "i % 1000", "-i")
 
 NEW_TABLES = (
-    NewTable("3 million rows, in order", ACCOUNT, ACCOUNT_VALUES, IN_ORDER, fewest_rows=3_000_000),
-    NewTable("3 million rows, shuffled", ACCOUNT, ACCOUNT_VALUES, fewest_rows=3_000_000),
-    NewTable("one account owns all", ACCOUNT, ACCOUNT_VALUES, IN_ORDER),
-    NewTable("large random numbers", ACCOUNT, (MATCH, RANDOM, RANDOM), one_in=5),
+    NewTable("three keys, all returned", THREE, THREE_VALUES, IN_ORDER, settings=FAST_DISK),
+    NewTable("three keys, half returned", THREE, THREE_VALUES, one_in=2),
+    NewTable("three keys, some text", THREE, THREE_VALUES, text=SIXTY_LETTERS),
+    NewTable("three keys, a third returned", THREE, THREE_VALUES, IN_ORDER, one_in=3),
     NewTable(
-        "every row changed 3 times",
-        ACCOUNT,
-        ACCOUNT_VALUES,
-        one_in=3,
-        storage=NO_AUTOVACUUM,
-        afterwards=CLEAN + CHANGE_EVERY_ROW * 3,
+        "2 million rows, no column unique",
+        THREE,
+        (MATCH, "i % 1700", "i / 1700"),
+        fewest_rows=2_000_000,
     ),
+    NewTable("three keys, whole, in order", WHOLE_THREE, WHOLE_THREE_VALUES, IN_ORDER),
+    NewTable("three keys, whole, fast disk", WHOLE_THREE, WHOLE_THREE_VALUES, settings=FAST_DISK),
+    NewTable("three keys, whole, wide", WHOLE_THREE, WHOLE_THREE_VALUES, text=TWO_HUNDRED_LETTERS),
+    NewTable("eight keys, all returned", EIGHT, EIGHT_VALUES, IN_ORDER),
+    NewTable("eight keys, half returned", EIGHT, EIGHT_VALUES, one_in=2),
+    NewTable("eight keys, fast disk", EIGHT, EIGHT_VALUES, settings=FAST_DISK),
     NewTable(
-        "three more indexes",
-        ACCOUNT,
-        ACCOUNT_VALUES,
-        one_in=3,
-        afterwards="CREATE INDEX ON lab.example (c1); CREATE INDEX ON lab.example (c3);"
-        " CREATE INDEX ON lab.example (c2, c1);\n" + CLEAN,
-    ),
-    NewTable("very wide rows", ACCOUNT, ACCOUNT_VALUES, one_in=2, text="repeat(md5(i::text), 50)"),
-    NewTable(
-        "more memory, fast disk",
-        ACCOUNT,
-        ACCOUNT_VALUES,
-        one_in=20,
-        settings=MORE_MEMORY + FAST_DISK,
-    ),
-    NewTable(
-        "statistics from before the load",
-        ACCOUNT,
-        ACCOUNT_VALUES,
-        one_in=4,
-        storage=NO_AUTOVACUUM,
-        afterwards=LOAD_MATCHES_AFTER_ANALYZE,
-    ),
-    NewTable("whole table in order", WHOLE, ("i", "i % 100"), IN_ORDER),
-    NewTable("whole table, more memory", WHOLE, ("i", RANDOM), settings=MORE_MEMORY),
-    NewTable(
-        "index holds the answer",
-        WHOLE,
-        ("i", "i % 100"),
-        afterwards="CREATE INDEX ON lab.example (c1, c2);\n" + CLEAN,
-        settings=FAST_DISK,
-    ),
-    NewTable(
-        "half of the rows deleted",
-        WHOLE,
-        ("i", "i % 10"),
+        "eight keys, random numbers",
+        EIGHT,
+        (MATCH, RANDOM, "i % 2", "i % 3", RANDOM, "7", "i", "-i"),
         one_in=2,
-        storage=NO_AUTOVACUUM,
-        afterwards=CLEAN + "DELETE FROM lab.example WHERE c1 >= {rows};",
+        text=SIXTY_LETTERS,
     ),
-    NewTable("whole table, very wide", WHOLE, ("i", "1"), text="repeat(md5(i::text), 50)"),
-    NewTable("never analyzed", WHOLE, (RANDOM, "i"), storage=NO_AUTOVACUUM, afterwards=""),
-    NewTable("long key, differs at the end", LONG_KEY, LONG_VALUES, IN_ORDER, one_in=2),
-    NewTable("long key, shuffled", LONG_KEY, LONG_VALUES, fewest_rows=1_000_000),
+    NewTable("events, 3 million, no index", EVENT, EVENT_VALUES, fewest_rows=3_000_000),
     NewTable(
-        "long key, random numbers",
-        LONG_KEY,
-        (MATCH, RANDOM, RANDOM, RANDOM, RANDOM, RANDOM),
-        one_in=3,
-        settings=MORE_MEMORY,
+        "events, index on the kind",
+        EVENT,
+        EVENT_VALUES,
+        IN_ORDER,
+        fewest_rows=1_000_000,
+        afterwards=with_index("c3"),
     ),
     NewTable(
-        "key and index on the filter",
-        ONLY_KEY,
-        ("i", MATCH),
-        one_in=10,
-        afterwards="CREATE INDEX ON lab.example (c2);\n" + CLEAN,
+        "events, index holds the answer",
+        EVENT,
+        EVENT_VALUES,
+        one_in=2,
+        afterwards=with_index("c3, c1, c2"),
     ),
     NewTable(
-        "key read from an index alone",
-        ONLY_KEY,
-        ("i", MATCH),
-        one_in=10,
-        afterwards="CREATE INDEX ON lab.example (c2, c1);\n" + CLEAN,
+        "events, same index, all returned",
+        EVENT,
+        EVENT_VALUES,
+        afterwards=with_index("c3, c1, c2"),
         settings=FAST_DISK,
     ),
-    NewTable("key without a useful index", ONLY_KEY, (RANDOM, MATCH), one_in=10),
-    NewTable("reversed, in order", REVERSED, ("i / 1000", "i"), IN_ORDER),
-    NewTable("reversed, most rows alike", REVERSED, ("(i % 100 = 0)::integer * i", "i")),
-    NewTable("status without an index", STATUS, STATUS_VALUES, one_in=8),
     NewTable(
-        "status with an index",
-        STATUS,
-        STATUS_VALUES,
-        fewest_rows=1_000_000,
-        afterwards="CREATE INDEX ON lab.example (c4);\n" + CLEAN,
+        "events, index in another order",
+        EVENT,
+        EVENT_VALUES,
+        one_in=25,
+        afterwards=with_index("c3, c2, c1"),
     ),
+    NewTable("ten columns, hashed", TEN, TEN_VALUES),
     NewTable(
-        "half-empty pages",
-        STATUS,
-        STATUS_VALUES,
-        one_in=3,
-        storage="WITH (fillfactor = 50)",
-        settings=MORE_MEMORY,
+        "ten columns in one index",
+        TEN,
+        TEN_VALUES,
+        text=TWO_HUNDRED_LETTERS,
+        afterwards=with_index("c1, c2, c3, c4, c5, c6, c7, c8, c9, c10"),
+        settings=FAST_DISK,
     ),
+    NewTable("ten columns, more memory", TEN, TEN_VALUES, IN_ORDER, settings=MORE_MEMORY),
+    NewTable("one column, in order", ONE, ("i",), IN_ORDER),
+    NewTable("one column, fast disk", ONE, ("i",), settings=FAST_DISK),
+    NewTable("one column, wide rows", ONE, (RANDOM,), text=TWO_HUNDRED_LETTERS),
+    NewTable("one column, never cleaned", ONE, ("i",), storage=NO_AUTOVACUUM, afterwards=""),
 )

@@ -24,8 +24,9 @@ class PairedTimes:
             raise ValueError("A query cannot take this time.")
 
     @property
-    def saved_ms(self) -> float:
-        return self.original_ms - self.candidate_ms
+    def saved_microseconds(self) -> int:
+        """Whole numbers, because 4.004 - 3.004 is a little less than 1 for a computer."""
+        return round(self.original_ms * 1_000) - round(self.candidate_ms * 1_000)
 
 
 type Session = tuple[PairedTimes, ...]
@@ -60,10 +61,14 @@ class Estimate:
 
 def estimate_saving(session: Session, seed: int) -> Estimate:
     """Draw as many pairs again and again. The medians show how much chance could change."""
-    saved = [pair.saved_ms for pair in session]
+    saved = [pair.saved_microseconds for pair in session]
     draw = Random(seed)
     medians = sorted(median(draw.choices(saved, k=len(saved))) for _ in range(RESAMPLES))
-    return Estimate(median(saved), low=medians[OUTSIDE], high=medians[-OUTSIDE - 1])
+    return Estimate(
+        median(saved) / 1_000,
+        low=medians[OUTSIDE] / 1_000,
+        high=medians[-OUTSIDE - 1] / 1_000,
+    )
 
 
 @dataclass(frozen=True)
@@ -109,7 +114,8 @@ type Verdict = SavesTime | SomeSizesOnly | NoGain | Unclear
 class SpeedPolicy:
     """Decides when a saving is large and certain enough to report."""
 
-    least_gain_ms: float = 1.0
+    least_gain_ms: float = 1.25
+    """More than the 1 ms that we promise, because a real table can save a little less."""
     largest_loss_ms: float = 0.1
 
     def judge(self, experiment: Experiment, observations: tuple[Observation, ...]) -> Verdict:
