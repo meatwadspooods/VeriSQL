@@ -61,19 +61,19 @@ def write_descriptions(experiment: Experiment) -> str:
     )
 
 
-def write_comparison(experiment: Experiment, method: Method) -> str:
+def write_comparison(experiment: Experiment, settings: str) -> str:
     """Print how many rows only one of the answers has, in one statement that cannot half fail."""
     original, candidate = experiment.original.to_sql(), experiment.candidate.to_sql()
-    return f"""{write_settings(method)}SELECT count(*) FROM (
+    return f"""{settings}SELECT count(*) FROM (
     (({original}) EXCEPT ALL ({candidate})) UNION ALL (({candidate}) EXCEPT ALL ({original}))
 ) AS different;
 """
 
 
-def write_plans(experiment: Experiment, method: Method) -> str:
+def write_plans(experiment: Experiment, settings: str) -> str:
     """Run both queries and print the steps that PostgreSQL took."""
     explain = "EXPLAIN (ANALYZE, TIMING OFF, FORMAT JSON)"
-    return write_settings(method) + join_parts(
+    return settings + join_parts(
         f"{explain} {experiment.original.to_sql()};", f"{explain} {experiment.candidate.to_sql()};"
     )
 
@@ -90,7 +90,7 @@ def write_settings(method: Method) -> str:
     )
 
 
-def write_timing(queries: Iterator[Query], method: Method) -> str:
+def write_timing(queries: Iterator[Query], settings: str) -> str:
     """Let psql print how long each query took until its last row arrived, and no rows."""
     runs = "".join(f"{query.to_sql()};\n" for query in queries)
-    return f"{write_settings(method)}\\o /dev/null\n\\timing on\n{runs}"
+    return f"{settings}\\o /dev/null\n\\timing on\n{runs}"

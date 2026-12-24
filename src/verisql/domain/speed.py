@@ -1,10 +1,15 @@
-"""What an experiment can find out about speed."""
+"""What an experiment found out about speed, and what follows from it."""
 
 from collections.abc import Iterator
 from dataclasses import dataclass
 from enum import Enum, auto
+from random import Random
+from statistics import median
 
-from verisql.domain.experiment import Trial
+from verisql.domain.experiment import Experiment, Trial
+
+RESAMPLES = 5_000
+OUTSIDE = RESAMPLES * 25 // 1_000  # on each side of the middle 95%
 
 
 @dataclass(frozen=True)
@@ -14,11 +19,22 @@ class PairedTimes:
     original_ms: float
     candidate_ms: float
 
+    def __post_init__(self) -> None:
+        if not all(0 < time < float("inf") for time in (self.original_ms, self.candidate_ms)):
+            raise ValueError("A query cannot take this time.")
+
+    @property
+    def saved_ms(self) -> float:
+        return self.original_ms - self.candidate_ms
+
+
+type Session = tuple[PairedTimes, ...]
+
 
 @dataclass(frozen=True)
 class Observation:
     trial: Trial
-    sessions: tuple[tuple[PairedTimes, ...], ...]
+    sessions: tuple[Session, ...]
 
     def pairs(self) -> Iterator[PairedTimes]:
         for session in self.sessions:
@@ -31,3 +47,115 @@ class NotMeasured(Enum):
     ANSWERS_DIFFER = auto()  # the proof or VeriSQL is wrong
     WRONG_ROW_COUNT = auto()  # the table is not what the experiment asked for
     OTHER_STEPS = auto()  # more differs than the way to remove repeats that the table is for
+
+
+@dataclass(frozen=True)
+class Estimate:
+    """The median saving of one session in milliseconds, and its 95% interval."""
+
+    median: float
+    low: float
+    high: float
+
+
+def estimate_saving(session: Session, seed: int) -> Estimate:
+    """Draw as many pairs again and again. The medians show how much chance could change."""
+    saved = [pair.saved_ms for pair in session]
+    draw = Random(seed)
+    medians = sorted(median(draw.choices(saved, k=len(saved))) for _ in range(RESAMPLES))
+    return Estimate(median(saved), low=medians[OUTSIDE], high=medians[-OUTSIDE - 1])
+
+
+@dataclass(frozen=True)
+class SizeResult:
+    """What all tables together say about one number of returned rows."""
+
+    returned_rows: int
+    least_ms: float
+    most_ms: float
+    saves_time: bool
+
+
+@dataclass(frozen=True)
+class SavesTime:
+    sizes: tuple[SizeResult, ...]
+    from_rows: int
+    """This size and every larger measured one save time."""
+
+
+@dataclass(frozen=True)
+class SomeSizesOnly:
+    """Some sizes save time, but not the largest one."""
+
+    sizes: tuple[SizeResult, ...]
+
+
+@dataclass(frozen=True)
+class NoGain:
+    sizes: tuple[SizeResult, ...]
+
+
+@dataclass(frozen=True)
+class Unclear:
+    """The candidate was slower in at least one session."""
+
+    sizes: tuple[SizeResult, ...]
+
+
+type Verdict = SavesTime | SomeSizesOnly | NoGain | Unclear
+
+
+@dataclass(frozen=True)
+class SpeedPolicy:
+    """Decides when a saving is large and certain enough to report."""
+
+    least_gain_ms: float = 1.0
+    largest_loss_ms: float = 0.1
+
+    def judge(self, experiment: Experiment, observations: tuple[Observation, ...]) -> Verdict:
+        require_complete(experiment, observations)
+        by_size = estimate_by_size(experiment, observations)
+        sizes = tuple(self.judge_size(rows, found) for rows, found in by_size.items())
+        if any(one.high < -self.largest_loss_ms for found in by_size.values() for one in found):
+            return Unclear(sizes)
+        return summarize(sizes)
+
+    def judge_size(self, returned_rows: int, estimates: list[Estimate]) -> SizeResult:
+        medians = [estimate.median for estimate in estimates]
+        saves_time = all(estimate.low > self.least_gain_ms for estimate in estimates)
+        return SizeResult(returned_rows, min(medians), max(medians), saves_time)
+
+
+def require_complete(experiment: Experiment, observations: tuple[Observation, ...]) -> None:
+    """A missing table could be the one that saves nothing."""
+    trials = tuple(observation.trial for observation in observations)
+    expected = [experiment.pairs] * experiment.sessions
+    if (
+        not trials
+        or trials != experiment.trials
+        or any([len(session) for session in found.sessions] != expected for found in observations)
+    ):
+        raise ValueError("The measurements of the experiment are not complete.")
+
+
+def estimate_by_size(
+    experiment: Experiment, observations: tuple[Observation, ...]
+) -> dict[int, list[Estimate]]:
+    """Every session of every table, from few to many returned rows."""
+    sizes = sorted({trial.returned_rows for trial in experiment.trials})
+    by_size: dict[int, list[Estimate]] = {size: [] for size in sizes}
+    for observation in observations:
+        by_size[observation.trial.returned_rows] += [
+            estimate_saving(session, experiment.seed) for session in observation.sessions
+        ]
+    return by_size
+
+
+def summarize(sizes: tuple[SizeResult, ...]) -> Verdict:
+    if not any(size.saves_time for size in sizes):
+        return NoGain(sizes)
+    if not sizes[-1].saves_time:
+        return SomeSizesOnly(sizes)
+    too_little = [size.returned_rows for size in sizes if not size.saves_time]
+    after = max(too_little, default=0)
+    return SavesTime(sizes, min(size.returned_rows for size in sizes if size.returned_rows > after))

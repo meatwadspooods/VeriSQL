@@ -45,12 +45,12 @@ max-args = 3
 [tool.mypy]
 strict = true
 python_version = "3.15"
-files = ["src", "tests"]
-mypy_path = "src"
+files = ["src", "tests", "benchmarks"]
+mypy_path = "src:benchmarks"
 
 [tool.pytest]
 testpaths = ["tests"]
-pythonpath = ["src", "tests"]
+pythonpath = ["src", "tests", "benchmarks"]
 strict = true
 # Seconds. Database time limits cannot help if the server itself freezes.
 faulthandler_timeout = 60

@@ -12,12 +12,13 @@ from verisql.adapters.laboratory_sql import (
     write_comparison,
     write_descriptions,
     write_plans,
+    write_settings,
     write_table,
     write_timing,
 )
 from verisql.adapters.throwaway_container import ContainerError, ThrowawayContainer
 from verisql.domain.experiment import Experiment, Method, Trial
-from verisql.domain.speed import NotMeasured, Observation, PairedTimes
+from verisql.domain.speed import NotMeasured, Observation, PairedTimes, Session
 
 TIME = re.compile(r"^Time: ([0-9.]+) ms", re.MULTILINE)
 STEP_DETAILS = ("Node Type", "Strategy", "Index Name", "Index Cond", "Filter")
@@ -86,9 +87,10 @@ class PostgresLaboratory:
         )
         if columns != other_columns:
             return NotMeasured.ANSWERS_DIFFER
-        if self.ask(write_comparison(experiment, trial.kind.method)) != ["0"]:
+        settings = write_settings(trial.kind.method)
+        if self.ask(write_comparison(experiment, settings)) != ["0"]:
             return NotMeasured.ANSWERS_DIFFER
-        plans = self.ask(write_plans(experiment, trial.kind.method))
+        plans = self.ask(write_plans(experiment, settings))
         original, candidate = (Plan.read(plan) for plan in plans)
         return judge_plans(trial, original, candidate)
 
@@ -97,19 +99,19 @@ class PostgresLaboratory:
 
     def measure(self, experiment: Experiment, trial: Trial, order: random.Random) -> Observation:
         sessions = (
-            self.measure_session(experiment, trial.kind.method, order)
+            self.measure_session(experiment, write_settings(trial.kind.method), order)
             for _ in range(experiment.sessions)
         )
         return Observation(trial, tuple(sessions))
 
     def measure_session(
-        self, experiment: Experiment, method: Method, order: random.Random
-    ) -> tuple[PairedTimes, ...]:
+        self, experiment: Experiment, settings: str, order: random.Random
+    ) -> Session:
         original_first = balanced_order(experiment.pairs, order)
         pair = (experiment.original, experiment.candidate)
         warm_ups = pair * experiment.warm_ups
         runs = (query for first in original_first for query in (pair if first else pair[::-1]))
-        output = self.container.run_sql(write_timing(iter((*warm_ups, *runs)), method))
+        output = self.container.run_sql(write_timing(iter((*warm_ups, *runs)), settings))
         times = [float(time) for time in TIME.findall(output)]
         if len(times) != 2 * (experiment.warm_ups + experiment.pairs):
             raise ContainerError("PostgreSQL did not report every time.")

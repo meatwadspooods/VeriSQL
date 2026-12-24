@@ -20,6 +20,8 @@ PURE_STANDARD_LIBRARY = (
     "enum",
     "functools",
     "itertools",
+    "random.Random",  # needs a seed to repeat itself. The shared generator stays forbidden.
+    "statistics",
     "typing",
 )
 
@@ -82,6 +84,7 @@ def is_within(module: str, packages: tuple[str, ...]) -> bool:
         ("domain", "from verisql import adapters", "verisql.adapters"),
         ("domain", "from datetime import datetime", "datetime.datetime"),
         ("domain", "import pathlib", "pathlib"),
+        ("domain", "from random import choice", "random.choice"),
         ("domain", "import typing_extensions", "typing_extensions"),
         ("application", "import verisql.adapters.catalog", "verisql.adapters.catalog"),
         ("application", "import psycopg", "psycopg"),
