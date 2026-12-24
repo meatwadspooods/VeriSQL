@@ -95,6 +95,24 @@ def test_pair_holds_what_the_checker_accepted(project: Path) -> None:
     )
 
 
+def test_certificate_says_what_the_query_says() -> None:
+    """Written by hand: lean/VeriSQL/CertificateExamples.lean says what each part means."""
+    query = Query(Repeats.REMOVE, ("asset_id", "account_id"), HOLDINGS.name, units_are_5())
+    original = bind_query(query, HOLDINGS)
+    assert isinstance(original, BoundQuery)
+    written = (
+        '{"columns":[1,0],"filter":{"column":2,"value":5},"repeats":"remove",'
+        '"table":{"columns":["account_id","asset_id","units"],'
+        '"name":{"name":"holdings","schema":"demo"},"primary_key":[0,1]}}'
+    )
+
+    assert write_certificate(original, CANDIDATE).endswith(f'"original":{written}}}')
+
+
+def units_are_5() -> ColumnEquals:
+    return ColumnEquals("units", 5)
+
+
 def test_checker_that_cannot_start_is_inconclusive(project: Path) -> None:
     assert LeanChecker(project).check(ORIGINAL, CANDIDATE) is NotProven.INCONCLUSIVE
 

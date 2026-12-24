@@ -1,6 +1,7 @@
 """The `verisql` command."""
 
 import argparse
+import os
 import signal
 import sys
 from collections.abc import Iterator, Sequence
@@ -36,12 +37,19 @@ class PrivateArgumentParser(argparse.ArgumentParser):
         super().error("This command is not complete or not known. Add --help to see how to use it.")
 
 
+class ReportError(Exception):
+    """Nobody can read the report, for example because the disk is full."""
+
+
+EXPECTED_ERRORS = (QueryFileError, CatalogError, CheckerError, EvidenceFileError, ReportError)
+
+
 def main(arguments: Sequence[str] | None = None) -> int:
     options = parse_options(arguments)
     try:
         with predictable_signals(), closing(PostgresCatalog()) as catalog:
             status: int = options.run(options, catalog)
-    except (QueryFileError, CatalogError, CheckerError, EvidenceFileError) as error:
+    except EXPECTED_ERRORS as error:
         # The cause is left out, because it can hold names, SQL or connection details.
         print(f"verisql: {error}", file=sys.stderr)
         return NOT_FINISHED
@@ -104,7 +112,12 @@ def exit_on_signal(number: int, _frame: FrameType | None) -> NoReturn:
 def print_report(report: str) -> None:
     """Write characters that the terminal cannot show as codes, such as \\xe9."""
     encoding = sys.stdout.encoding
-    print(report.encode(encoding, "backslashreplace").decode(encoding), end="")
+    try:
+        print(report.encode(encoding, "backslashreplace").decode(encoding), end="", flush=True)
+    except OSError as error:
+        # Python would try to write the rest once more when it ends, and fail with its own message.
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        raise ReportError("The report could not be written.") from error
 
 
 def parse_options(arguments: Sequence[str] | None) -> argparse.Namespace:

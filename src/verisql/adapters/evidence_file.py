@@ -5,12 +5,13 @@ import os
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from typing import Literal
 
 from pydantic import TypeAdapter
 
+from verisql.adapters.postgres_catalog import SUPPORTED_VERSION
 from verisql.application.replay_evidence import Evidence
 
+FORMAT = 1
 LONGEST_FILE = 4 * 1024 * 1024  # characters, enough for a table with the most columns
 NOT_OURS = "The evidence file is damaged, was edited or comes from another version of VeriSQL."
 
@@ -21,8 +22,8 @@ class EvidenceFileError(Exception):
 
 @dataclass(frozen=True)
 class EvidenceFile:
-    format: Literal[1]
-    postgresql: Literal["19.0"]
+    format: int
+    postgresql: str
     evidence: Evidence
 
 
@@ -63,5 +64,5 @@ def load_evidence(path: Path) -> Evidence:
 
 
 def to_text(evidence: Evidence) -> str:
-    content = EvidenceFile(format=1, postgresql="19.0", evidence=evidence)
+    content = EvidenceFile(FORMAT, SUPPORTED_VERSION, evidence)
     return json.dumps(asdict(content), indent=2) + "\n"

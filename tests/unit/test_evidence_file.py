@@ -140,13 +140,23 @@ def test_refuses_other_files(tmp_path: Path, content: bytes) -> None:
     assert str(raised.value) == NOT_OURS
 
 
-def test_refuses_text_after_the_longest_file(saved: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("too_long", [0, 1])
+def test_refuses_text_after_the_longest_file(
+    saved: Path, monkeypatch: pytest.MonkeyPatch, too_long: int
+) -> None:
     text = saved.read_text()
-    monkeypatch.setattr("verisql.adapters.evidence_file.LONGEST_FILE", len(text) - 1)
+    monkeypatch.setattr("verisql.adapters.evidence_file.LONGEST_FILE", len(text) - too_long)
     saved.write_text(f"{text}{{}}")
 
     with pytest.raises(EvidenceFileError, match="damaged"):
         load_evidence(saved)
+
+
+def test_reads_the_longest_file(saved: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    length = len(saved.read_text())
+    monkeypatch.setattr("verisql.adapters.evidence_file.LONGEST_FILE", length)
+
+    assert load_evidence(saved) == EVIDENCE
 
 
 def test_missing_file_is_an_error_without_its_name(tmp_path: Path) -> None:

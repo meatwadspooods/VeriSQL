@@ -91,6 +91,7 @@ Faster:    not measured
 This relies on:
 - the primary key staying in place
 - nothing depending on the order of the rows, which VeriSQL cannot see
+- the other conditions in docs/contract.md
 
 The proof covers a simplified model of SQL, not PostgreSQL itself. It is
 experimental until someone outside the project reviews it.
@@ -148,7 +149,7 @@ Next: please report this. It is a mistake in VeriSQL, not in your query.
 
 ### Saving the evidence
 
-With `--save FILE`, one of these lines follows the report. VeriSQL never replaces a file that exists. If nothing was saved, the exit status is 1, so that a script does not go on with an older file.
+With `--save FILE`, one of these lines follows the report. VeriSQL never replaces a file that exists. If nothing was saved, the exit status is 1, so that a script does not go on with an older file. If the file exists already or cannot be written, an error says so instead, also with exit status 1.
 
 ```text
 Evidence saved. It holds your query and table details, so keep it private.
@@ -184,6 +185,7 @@ This relies on:
 - the table details in the file, which is not signed, so someone could have changed them.
   Add --check-table to compare them with your own table.
 - nothing depending on the order of the rows, which VeriSQL cannot see
+- the other conditions in docs/contract.md
 
 The proof covers a simplified model of SQL, not PostgreSQL itself. It is
 experimental until someone outside the project reviews it.
@@ -203,12 +205,13 @@ Its parts belong together, and the change below gives the same answer.
 
 Supported: yes
 Proven:    the Lean checker accepted exactly this change just now
-Table:     the same today, on the server that VeriSQL is connected to now
+Table:     has the same details now, on the server that VeriSQL is connected to
 Faster:    not measured
 
 This relies on:
 - the primary key staying in place
 - nothing depending on the order of the rows, which VeriSQL cannot see
+- the other conditions in docs/contract.md
 
 The proof covers a simplified model of SQL, not PostgreSQL itself. It is
 experimental until someone outside the project reviews it.

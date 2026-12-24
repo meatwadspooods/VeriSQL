@@ -93,9 +93,11 @@ Every column in the query or the primary key is a required (`NOT NULL`) `integer
 
 VeriSQL works only with PostgreSQL 19.0, because the evidence covers no other version. It connects with the same settings as `psql`, except that it replaces `PGOPTIONS`: its session can only read and has time limits. The session's `search_path` must be `pg_catalog` alone, so that a custom operator cannot replace the built-in `=`. Its `quote_all_identifiers` must be off, because PostgreSQL would otherwise put every name in quotes. Any other setup is an error, not a refusal, because the query is not the problem. The same goes for a lost connection or table details that cannot be read.
 
+The suggestion is for sessions that use PostgreSQL's own `=`, too. That is the normal case. A session differs only if its `search_path` puts another schema before `pg_catalog`, and that schema has its own `=` for `integer`.
+
 VeriSQL reads the table's details at the start of a new transaction. PostgreSQL finds the tables and columns of a query by their newest names, even in an older transaction, so older details could describe the wrong column.
 
-It reads them again after the check, in another new transaction on the same server, and compares everything. A table that changed and then changed back in between is not noticed, and neither is a change after the second reading.
+It reads them again after the check, in another new transaction on the same server, and compares every detail that it reads. A table that changed and then changed back in between is not noticed, and neither is a change after the second reading. A table that was replaced by another one with the same details counts as the same, because the proof holds for it too.
 
 **Nobody else may change the test database while VeriSQL works.** A snapshot does not freeze everything. PostgreSQL shows a new child table even to a transaction that started earlier. VeriSQL reads the table's details again afterwards, in another new transaction, and reports `Stale` if they differ, but that is only an extra check. It cannot notice a change that was undone in between.
 
@@ -120,6 +122,8 @@ Two answers are the same only if each row appears the same number of times in bo
 A candidate becomes a checked pair only when the Lean checker accepts that exact change. Matching test results, however many, never replace the proof.
 
 We do trust some parts without proving them: PostgreSQL, Lean, and the VeriSQL code that reads queries and table details and runs the checker. A mistake there could produce a wrong result, so that code stays small and is tested against a real PostgreSQL server.
+
+Trusting PostgreSQL includes its built-in functions and system tables. An administrator who replaces or edits them can mislead VeriSQL, and no check that runs inside PostgreSQL can prevent that.
 
 **Why:** the proof covers a simplified model of SQL. Reports must say so and never claim that a live database has been certified.
 

@@ -81,10 +81,9 @@ SELECT
         SELECT json_build_object(
             'columns', ARRAY(
                 SELECT attribute.attname
-                FROM unnest(key.conkey) WITH ORDINALITY AS part (attnum, place)
-                JOIN pg_catalog.pg_attribute AS attribute
-                    ON attribute.attrelid = class.oid AND attribute.attnum = part.attnum
-                ORDER BY part.place
+                FROM pg_catalog.pg_attribute AS attribute
+                WHERE attribute.attrelid = class.oid AND attribute.attnum = ANY (key.conkey)
+                ORDER BY array_position(key.conkey, attribute.attnum)
             ),
             'is_enforced', key.conenforced,
             -- 0 stands for an expression, which is not a column

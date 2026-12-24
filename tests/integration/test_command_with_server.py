@@ -10,6 +10,7 @@ import time
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from dataclasses import replace
 from pathlib import Path
 from shlex import quote
 from typing import Any
@@ -30,6 +31,7 @@ from verisql.cli.main import main
 from verisql.domain.binding import BoundQuery
 from verisql.domain.query import TableName
 from verisql.domain.rewrite import CheckedPair, NotProven
+from verisql.domain.table import TableFacts
 
 SAMPLE_4 = "SELECT DISTINCT account_id, asset_id, units FROM demo.holdings WHERE account_id = 7"
 VERISQL = Path(sys.executable).with_name("verisql")
@@ -112,13 +114,18 @@ def test_q05_change_is_stale_when_the_key_is_dropped_during_the_check(
 
 
 @pytest.mark.usefixtures("server_settings")
-def test_reads_the_table_again_on_the_same_server(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_reads_the_table_again_on_the_same_server(
+    provisioner: Connection[TupleRow], monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Another server, such as a copy that lags behind, could still show the old table."""
     with closing(PostgresCatalog()) as catalog:
         first = catalog.read_table(TableName("demo", "holdings"))
         monkeypatch.setenv("PGPORT", "1")
+        provisioner.execute("ALTER TABLE demo.holdings DROP CONSTRAINT holdings_pkey")
+        second = catalog.read_table(TableName("demo", "holdings"))
 
-        assert catalog.read_table(TableName("demo", "holdings")) == first
+    assert isinstance(first, TableFacts)
+    assert second == replace(first, primary_key=None)
 
 
 @pytest.mark.usefixtures("server_settings")

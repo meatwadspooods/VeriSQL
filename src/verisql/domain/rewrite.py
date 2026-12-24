@@ -64,4 +64,4 @@ class NotProven(Enum):
 
     REJECTED = auto()  # it failed a check, so VeriSQL made a mistake
     INCONCLUSIVE = auto()  # the checker gave no clear answer
-    STALE = auto()  # the table changed during the check
+    STALE = auto()  # the table or the checker changed

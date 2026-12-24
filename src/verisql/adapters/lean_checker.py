@@ -68,6 +68,7 @@ class LeanChecker:
             raise CheckerError(NOT_READY)
 
     def ask(self, original: BoundQuery, candidate: BoundQuery) -> CheckedPair | NotProven:
+        """Ask the program as it is. Only `check` makes sure that it matches its source."""
         certificate = write_certificate(original, candidate)
         try:
             checker = subprocess.Popen(

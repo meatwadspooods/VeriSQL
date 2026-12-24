@@ -1,6 +1,9 @@
 """Checks the command where it needs no database."""
 
+import os
 import signal
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -12,6 +15,8 @@ from verisql.domain.refusal import Reason, Unsupported
 from verisql.domain.rewrite import NotProven
 
 PRIVATE = "secret_host_name"
+
+RUN_COMMAND = "import sys; from verisql.cli.main import main; sys.exit(main())"
 
 
 @pytest.fixture(autouse=True)
@@ -131,6 +136,24 @@ def test_leaves_the_signal_handlers_as_they_were(tmp_path: Path) -> None:
         assert signal.getsignal(signal.SIGTERM) is signal.SIG_IGN
     finally:
         signal.signal(signal.SIGTERM, before)
+
+
+@pytest.mark.parametrize("unbuffered", ["", "1"])
+def test_report_that_nobody_can_read_is_an_error(tmp_path: Path, unbuffered: str) -> None:
+    reader, writer = os.pipe()
+    os.close(reader)
+    try:
+        finished = subprocess.run(
+            [sys.executable, "-c", RUN_COMMAND, "analyze", query_file(tmp_path, b"SELECT 1")],
+            stdout=writer,
+            stderr=subprocess.PIPE,
+            env={**os.environ, "PYTHONUNBUFFERED": unbuffered},
+        )
+    finally:
+        os.close(writer)
+
+    assert finished.stderr == b"verisql: The report could not be written.\n"
+    assert finished.returncode == 1
 
 
 def test_replay_of_another_file_is_an_error(
