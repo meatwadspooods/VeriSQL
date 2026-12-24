@@ -7,7 +7,27 @@ wrong value could silently change the SQL that PostgreSQL runs.
 from dataclasses import dataclass
 from enum import Enum
 
-KEYWORDS = frozenset({"select", "distinct", "from", "where"})
+# The words PostgreSQL 19.0 puts in quotes when they are names. Without quotes, some mean something
+# else: `SELECT user` returns the current login. A test compares this list with the server's.
+SPECIAL_WORDS = frozenset(
+    """
+    all analyse analyze and any array as asc asymmetric authorization between bigint binary bit
+    boolean both case cast char character check coalesce collate collation column concurrently
+    constraint create cross current_catalog current_date current_role current_schema
+    current_time current_timestamp current_user dec decimal default deferrable desc distinct do
+    else end except exists extract false fetch float for foreign freeze from full grant greatest
+    group grouping having ilike in initially inner inout int integer intersect interval into is
+    isnull join json json_array json_arrayagg json_exists json_object json_objectagg json_query
+    json_scalar json_serialize json_table json_value lateral leading least left like limit
+    localtime localtimestamp merge_action national natural nchar none normalize not notnull null
+    nullif numeric offset on only or order out outer overlaps overlay placing position precision
+    primary real references returning right row select session_user setof similar smallint some
+    substring symmetric system_user table tablesample then time timestamp to trailing treat trim
+    true union unique user using values varchar variadic verbose when where window with
+    xmlattributes xmlconcat xmlelement xmlexists xmlforest xmlnamespaces xmlparse xmlpi xmlroot
+    xmlserialize xmltable
+    """.split()  # noqa: SIM905 - a list of 164 strings would be harder to read
+)
 LONGEST_NAME = 63  # PostgreSQL silently shortens longer names, which could match another table
 LARGEST_INTEGER = 2_147_483_647
 LONGEST_TEXT = 64 * 1024  # characters
@@ -98,15 +118,11 @@ def require_plain_name(kind: str, name: str) -> None:
 
 
 def is_plain_name(name: str) -> bool:
-    """Whether the name fits VeriSQL's SQL without quotes.
-
-    Only PostgreSQL knows all of its own special words, such as `user`. Those are checked when the
-    query is matched with its table.
-    """
+    """Whether PostgreSQL reads this text, without quotes, as exactly this name."""
     if type(name) is not str:  # a subclass could be written into SQL as another name
         return False
     has_plain_characters = name.isascii() and name.isidentifier() and name == name.lower()
-    return has_plain_characters and len(name) <= LONGEST_NAME and name not in KEYWORDS
+    return has_plain_characters and len(name) <= LONGEST_NAME and name not in SPECIAL_WORDS
 
 
 def is_supported_integer(value: int) -> bool:

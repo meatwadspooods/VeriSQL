@@ -45,6 +45,11 @@ class TableFacts:
     columns: tuple[ColumnFacts, ...]
     primary_key: PrimaryKeyFacts | None
 
+    def __post_init__(self) -> None:
+        # Otherwise one column could be checked, and the proof could be about the other.
+        if len({column.name for column in self.columns}) != len(self.columns):
+            raise ValueError("Two columns cannot share a name.")
+
 
 def find_table_refusal(table: TableFacts) -> Unsupported | None:
     """Return the first reason to refuse the table, or None if VeriSQL can reason about it."""
@@ -65,13 +70,13 @@ def find_table_problem(table: TableFacts) -> Reason | None:
 
 
 def find_key_problem(key: PrimaryKeyFacts | None) -> Reason | None:
-    if key is None:
+    if key is None or not key.columns:
         return Reason.NO_PRIMARY_KEY
-    if not (key.is_enforced and key.is_valid):
-        return Reason.KEY_NOT_CHECKED
     if key.can_be_postponed:
         return Reason.KEY_CAN_BE_POSTPONED
-    return Reason.KEY_USES_PERIODS if key.uses_periods else None
+    if key.uses_periods:
+        return Reason.KEY_USES_PERIODS
+    return None if key.is_enforced and key.is_valid else Reason.KEY_NOT_CHECKED
 
 
 def find_generated_column_refusal(table: TableFacts) -> Unsupported | None:

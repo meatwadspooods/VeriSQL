@@ -1,3 +1,19 @@
+[build-system]
+requires = ["flit_core==4.2.0"]
+build-backend = "flit_core.buildapi"
+
+[project]
+name = "verisql"
+version = "0.1.0"
+description = "Finds unnecessary work in PostgreSQL queries. Experimental."
+requires-python = ">=3.15"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = ["psycopg[binary]", "pydantic"]  # requirements.txt pins the exact versions
+
+[project.scripts]
+verisql = "verisql.cli.main:main"
+
 [tool.ruff]
 line-length = 100
 target-version = "py315"

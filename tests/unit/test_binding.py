@@ -70,6 +70,15 @@ def test_adds_no_filter() -> None:
     )
 
 
+@pytest.mark.parametrize("condition", [None, ColumnEquals("asset_id", 7)])
+def test_bound_query_can_be_written_as_the_same_query(condition: ColumnEquals | None) -> None:
+    query = Query(Repeats.REMOVE, ("units", "account_id"), HOLDINGS, condition)
+    bound = bind_query(query, TABLE)
+
+    assert isinstance(bound, BoundQuery)
+    assert bound.to_query() == query
+
+
 def test_same_positions_in_another_column_or_table_are_not_equal() -> None:
     other = TableName("demo", "old_holdings")
     units = bind_query(Query(Repeats.KEEP, ("units",), HOLDINGS), TABLE)

@@ -1,8 +1,6 @@
 """Reads SQL text as a query, or refuses it at the first part that does not belong.
 
-Everything is refused unless it is in the supported form of docs/contract.md. PostgreSQL's own
-special words, such as `user`, can still pass as names here. Matching the query with its table
-refuses those.
+Everything is refused unless it is in the supported form of docs/contract.md.
 """
 
 import re

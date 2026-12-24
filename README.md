@@ -2,7 +2,7 @@
 
 VeriSQL will find unnecessary work in PostgreSQL queries, suggest a simpler query, and use [Lean 4](https://lean-lang.org) to prove that the answer stays the same. If it cannot be sure, it says no.
 
-> **Status: early development.** VeriSQL can read a simple query and its table, or refuse them with a reason, but it does not suggest anything yet and there is no command to run. The first rule is [proven in Lean](lean/README.md), for a simplified model of SQL. That proof is experimental until someone outside the project reviews it. This repository also holds the rules VeriSQL must follow, tests that show when the first rewrite is safe, and the checks that guard the code.
+> **Status: early development.** VeriSQL can suggest removing an unnecessary `DISTINCT` or say why not, and a [checker with a proof in Lean](lean/README.md) confirms each suggestion. The proof covers a simplified model of SQL, and it is experimental until someone outside the project reviews it. VeriSQL does not measure yet whether a suggestion is faster. This repository also holds the rules VeriSQL must follow, tests that show when the first rewrite is safe, and the checks that guard the code.
 
 ## The first rewrite
 
@@ -16,33 +16,47 @@ SELECT DISTINCT account_id, units FROM demo.holdings;            -- DISTINCT mus
 
 VeriSQL only suggests changes. It never edits a query or a live database itself.
 
+## Try it
+
+After `make bootstrap` and `make build` (see below), put one query in a file and run:
+
+```sh
+.venv/bin/verisql analyze query.sql
+```
+
+VeriSQL connects to the server that `psql` would use, for example with `PGHOST`, `PGDATABASE` and `PGUSER`. It needs PostgreSQL 19.0. It reads only what PostgreSQL knows about the table, never its rows, and it never runs your query. [Sample reports](docs/sample-reports.md) shows what it can answer. The exit status is 0 for an answer, 1 if VeriSQL could not finish or could not prove its suggestion, and 2 for a wrong command.
+
+To keep the evidence for a proven change, and to check it again later:
+
+```sh
+.venv/bin/verisql analyze query.sql --save evidence.json
+.venv/bin/verisql replay evidence.json                # needs no database
+.venv/bin/verisql replay evidence.json --check-table  # also compares the real table
+```
+
+The file holds your query and table details, so keep it private. If there is nothing to save, the exit status is 1.
+
 ## Run the checks
 
-You need Python 3.15, Make, and Docker with Compose. Docker must be running.
+You need Python 3.15, Make, [elan](https://github.com/leanprover/elan) for Lean, and Docker with Compose. Docker must be running.
 
 ```sh
 git clone https://github.com/meatwadspooods/VeriSQL.git
 cd VeriSQL
-make bootstrap  # creates .venv and installs the tools
+make bootstrap  # creates .venv and installs the tools and the verisql command
+make build      # builds the Lean proof and the checker
 make check      # runs the code checks and all tests
 ```
 
-`make lint` runs only the code checks, and `make test` only the tests. The tests start their own temporary PostgreSQL 19 server and stop it afterwards. The first run also downloads PostgreSQL.
+`make lint` runs only the code checks, and `make test` only the tests, after `make build`. The tests start their own temporary PostgreSQL 19 server and stop it afterwards. The first run also downloads Lean and PostgreSQL.
 
-To check the Lean proof, install [elan](https://github.com/leanprover/elan), then:
-
-```sh
-cd lean
-lake build
-```
-
-The build fails if the proof is unfinished or an example is wrong. [About the proof](lean/README.md) explains what it covers and what it does not.
+`make build` fails if the proof is unfinished or an example is wrong. [About the proof](lean/README.md) explains what it covers and what it does not.
 
 ## Read more
 
 - [Contract](docs/contract.md): what VeriSQL must do, and when it must decline
 - [About the proof](lean/README.md): what is proven, and what it relies on
-- [Sample reports](docs/sample-reports.md): what VeriSQL will tell people
+- [Sample reports](docs/sample-reports.md): what VeriSQL tells people
 - [Engineering plan](docs/VeriSQL-Plan.md): the full design
 
 ## License

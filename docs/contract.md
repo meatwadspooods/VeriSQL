@@ -56,9 +56,11 @@ The `holdings` table has the primary key `(account_id, asset_id)` and these two 
 | The query is supported, but it has no `DISTINCT` to remove | No safe rewrite found |
 | The query is supported, but part of the primary key is missing from the returned columns | No safe rewrite found |
 | The candidate is not exactly the original query with `DISTINCT` removed | Rejected |
-| The checker times out, crashes or gives an unreadable answer | Inconclusive |
-| The query, table or tools changed after the check | Stale |
+| The checker takes too long, crashes or gives an unreadable answer | Inconclusive |
+| The table changed during the check, or the table or the checker changed since the evidence was saved | Stale |
+| The parts of saved evidence do not belong together | Rejected |
 | PostgreSQL's results disagree with the proof | Quarantined: the rule is switched off until the cause is found |
+| The candidate is proven the same, but nobody has measured its speed | Proven the same, speed not measured |
 | The candidate is proven the same but not measurably faster | Equivalent, with no measured gain |
 
 Having no duplicates in today's data is never enough. PostgreSQL must guarantee that there can never be any, and the primary key is the only such guarantee VeriSQL uses.
@@ -71,7 +73,7 @@ FROM schema_name.table_name
 [WHERE column = whole_number]
 ```
 
-Table and column names are lowercase, unquoted and at most 63 characters long, because PostgreSQL shortens longer ones. Names that PostgreSQL itself would put in quotes are declined, even where they would work without. Some of them mean something else: `SELECT user` returns the current database user, not a column. No column is returned twice, and `*` and renaming are not supported. A returned column can be used again in `WHERE`.
+Table and column names are lowercase, unquoted and at most 63 characters long, because PostgreSQL shortens longer ones. Names that PostgreSQL itself would put in quotes are declined, even where they would work without. Some of them mean something else: `SELECT user` returns the current database user, not a column. VeriSQL knows these words itself, so it declines them even without a database. No column is returned twice, and `*` and renaming are not supported. A returned column can be used again in `WHERE`.
 
 The number is zero or greater, has no extra zeros in front and fits PostgreSQL's `integer` type.
 
@@ -81,7 +83,7 @@ Keywords can be in any case. Words are separated by spaces, tabs or line breaks,
 
 ### Supported tables
 
-One ordinary, permanent table, in PostgreSQL's standard storage (`heap`), whose primary key is enforced, valid and checked immediately. The check must never be postponed, so a `DEFERRABLE` key is not supported, even one that starts as `INITIALLY IMMEDIATE`. A key that uses `WITHOUT OVERLAPS` is not supported either.
+One ordinary, permanent table, in PostgreSQL's standard storage (`heap`), whose primary key is enforced, valid and checked immediately, by an index that covers every row. The check must never be postponed, so a `DEFERRABLE` key is not supported, even one that starts as `INITIALLY IMMEDIATE`. A key that uses `WITHOUT OVERLAPS` is not supported either.
 
 The key must already be there in the snapshot of the database that the query reads. A transaction that started before the key was added can still see old repeated rows, so a result does not apply to it.
 
@@ -89,11 +91,23 @@ Every column in the query or the primary key is a required (`NOT NULL`) `integer
 
 ### Supported setup
 
-VeriSQL works only with PostgreSQL 19.0, because the evidence covers no other version. The session's `search_path` must be `pg_catalog` alone, so that a custom operator cannot replace the built-in `=`. Its `quote_all_identifiers` must be off, because PostgreSQL would otherwise put every name in quotes. Any other setup is an error, not a refusal, because the query is not the problem. The same goes for a lost connection or table details that cannot be read.
+VeriSQL works only with PostgreSQL 19.0, because the evidence covers no other version. It connects with the same settings as `psql`, except that it replaces `PGOPTIONS`: its session can only read and has time limits. The session's `search_path` must be `pg_catalog` alone, so that a custom operator cannot replace the built-in `=`. Its `quote_all_identifiers` must be off, because PostgreSQL would otherwise put every name in quotes. Any other setup is an error, not a refusal, because the query is not the problem. The same goes for a lost connection or table details that cannot be read.
+
+The suggestion is for sessions that use PostgreSQL's own `=`, too. That is the normal case. A session differs only if its `search_path` puts another schema before `pg_catalog`, and that schema has its own `=` for `integer`.
 
 VeriSQL reads the table's details at the start of a new transaction. PostgreSQL finds the tables and columns of a query by their newest names, even in an older transaction, so older details could describe the wrong column.
 
+It reads them again after the check, in another new transaction on the same server, and compares every detail that it reads. A table that changed and then changed back in between is not noticed, and neither is a change after the second reading. A table that was replaced by another one with the same details counts as the same, because the proof holds for it too.
+
 **Nobody else may change the test database while VeriSQL works.** A snapshot does not freeze everything. PostgreSQL shows a new child table even to a transaction that started earlier. VeriSQL reads the table's details again afterwards, in another new transaction, and reports `Stale` if they differ, but that is only an extra check. It cannot notice a change that was undone in between.
+
+### Saved evidence
+
+VeriSQL can save the evidence for a proven change in one JSON file: both queries, the table's details, the exact text that Lean accepted and the SHA-256 fingerprint of the checker's source. Only the owner of the file can read it, because it holds the query and table details. VeriSQL never replaces a file, and a file is either complete or not there.
+
+Replaying the evidence trusts none of these parts. VeriSQL reads both queries again, matches them with the saved table details, asks the Lean checker again and compares everything with the file. It accepts only a file that it would have written itself, character for character.
+
+**The file is not signed.** Someone who edits the table's details in a consistent way can make a file that holds together but describes no real table. So the report says whether VeriSQL looked at the real table. With `--check-table` it compares every detail with the table that has this name now, on the server it is connected to now. It cannot tell whether that is the same server as before.
 
 ## Decisions
 
@@ -108,6 +122,8 @@ Two answers are the same only if each row appears the same number of times in bo
 A candidate becomes a checked pair only when the Lean checker accepts that exact change. Matching test results, however many, never replace the proof.
 
 We do trust some parts without proving them: PostgreSQL, Lean, and the VeriSQL code that reads queries and table details and runs the checker. A mistake there could produce a wrong result, so that code stays small and is tested against a real PostgreSQL server.
+
+Trusting PostgreSQL includes its built-in functions and system tables. An administrator who replaces or edits them can mislead VeriSQL, and no check that runs inside PostgreSQL can prevent that.
 
 **Why:** the proof covers a simplified model of SQL. Reports must say so and never claim that a live database has been certified.
 

@@ -1,11 +1,13 @@
 """Reads what PostgreSQL guarantees about a table from its catalog. It never reads the table."""
 
 import json
+from functools import cached_property
 from typing import Any
 
 import psycopg
 from psycopg import Connection, Cursor
-from psycopg.pq import TransactionStatus
+from psycopg.conninfo import make_conninfo
+from psycopg.pq import Conninfo, TransactionStatus
 from psycopg.rows import TupleRow, dict_row
 from psycopg.types.json import set_json_loads
 
@@ -15,6 +17,19 @@ from verisql.domain.table import ColumnFacts, PrimaryKeyFacts, TableFacts
 
 SUPPORTED_VERSION = "19.0"  # the only version the evidence covers
 TRUSTED_SEARCH_PATH = "pg_catalog"
+
+CONNECT_SECONDS = "5"
+# These replace the user's own settings, also those stored in the database for a login.
+SESSION_OPTIONS = " ".join(
+    f"-c {setting}"
+    for setting in (
+        f"search_path={TRUSTED_SEARCH_PATH}",
+        "quote_all_identifiers=off",
+        "default_transaction_read_only=on",
+        "statement_timeout=60s",
+        "lock_timeout=5s",
+    )
+)
 
 # One statement, so that all facts come from the same snapshot. It avoids `::regclass`, `pg_get_*`
 # and `has_*_privilege`, which look at the newest catalog instead. Every catalog table is written
@@ -66,10 +81,9 @@ SELECT
         SELECT json_build_object(
             'columns', ARRAY(
                 SELECT attribute.attname
-                FROM unnest(key.conkey) WITH ORDINALITY AS part (attnum, place)
-                JOIN pg_catalog.pg_attribute AS attribute
-                    ON attribute.attrelid = class.oid AND attribute.attnum = part.attnum
-                ORDER BY part.place
+                FROM pg_catalog.pg_attribute AS attribute
+                WHERE attribute.attrelid = class.oid AND attribute.attnum = ANY (key.conkey)
+                ORDER BY array_position(key.conkey, attribute.attnum)
             ),
             'is_enforced', key.conenforced,
             -- 0 stands for an expression, which is not a column
@@ -78,6 +92,12 @@ SELECT
                 WHERE index.indexrelid = key.conindid
                     AND index.indrelid = key.conrelid
                     AND index.indisvalid
+                    AND index.indisunique
+                    AND index.indisprimary
+                    AND index.indimmediate
+                    AND index.indisready
+                    AND index.indislive
+                    AND index.indpred IS NULL  -- a condition would leave rows out
                     -- the index counts from 0 and lists its INCLUDE columns last
                     AND (index.indkey::int2[])[0:index.indnkeyatts - 1] = key.conkey
             ),
@@ -95,6 +115,45 @@ WHERE namespace.nspname = %s AND class.relname = %s
 
 class CatalogError(Exception):
     """The catalog cannot be read or trusted. This is a problem with the setup, not the query."""
+
+
+class PostgresCatalog:
+    """Reads tables as they are now, always from the same server, even if the settings list several.
+
+    It connects when the first table is needed, so a refused query never needs a server.
+    """
+
+    @cached_property
+    def connection(self) -> Connection[TupleRow]:
+        return connect()
+
+    def read_table(self, name: TableName) -> TableFacts | Unsupported:
+        return read_table_facts(self.connection, name)
+
+    def close(self) -> None:
+        if "connection" in vars(self):
+            self.connection.close()
+
+
+def connect() -> Connection[TupleRow]:
+    """Connect to the server that psql would use. Every statement is its own transaction."""
+    try:
+        settings = find_psql_settings()
+        settings.update(connect_timeout=CONNECT_SECONDS, options=SESSION_OPTIONS)
+        return psycopg.connect(make_conninfo("", **settings), autocommit=True)
+    except (psycopg.Error, UnicodeError) as error:  # an impossible host name is a UnicodeError
+        raise CatalogError(
+            "PostgreSQL could not be reached. Check that psql can connect with the same settings."
+        ) from error
+
+
+def find_psql_settings() -> dict[str, str]:
+    """Ask PostgreSQL's own library, because psycopg overlooks a service when it picks the hosts."""
+    return {
+        setting.keyword.decode(): setting.val.decode()
+        for setting in Conninfo.get_defaults()
+        if setting.val is not None
+    }
 
 
 def read_table_facts(connection: Connection[TupleRow], name: TableName) -> TableFacts | Unsupported:
