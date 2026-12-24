@@ -1,0 +1,6166 @@
+{
+ "outcome": "passed",
+ "tables": [
+  {
+   "table": "three keys, all returned",
+   "verdict": {
+    "kind": "NoGain",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.022,
+      "most_ms": 0.098,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.0335,
+      "most_ms": 0.187,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.0865,
+      "most_ms": 0.498,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.353,
+      "most_ms": 0.915,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.3025,
+      "most_ms": 1.9085,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 0.874,
+      "most_ms": 5.625,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 1.293,
+      "most_ms": 11.7455,
+      "saves_time": false
+     }
+    ]
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.041,
+      "low": 0.0385,
+      "high": 0.049
+     },
+     {
+      "median": 0.044,
+      "low": 0.0385,
+      "high": 0.054
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.0695,
+      "low": 0.062,
+      "high": 0.085
+     },
+     {
+      "median": 0.086,
+      "low": 0.078,
+      "high": 0.0925
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.2005,
+      "low": 0.187,
+      "high": 0.2275
+     },
+     {
+      "median": 0.1545,
+      "low": 0.1435,
+      "high": 0.161
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.4035,
+      "low": 0.385,
+      "high": 0.417
+     },
+     {
+      "median": 0.3685,
+      "low": 0.3515,
+      "high": 0.3865
+     }
+    ],
+    "20000": [
+     {
+      "median": 0.7365,
+      "low": 0.7125,
+      "high": 0.7645
+     },
+     {
+      "median": 0.6915,
+      "low": 0.644,
+      "high": 0.7505
+     }
+    ],
+    "50000": [
+     {
+      "median": 1.8865,
+      "low": 1.864,
+      "high": 1.9075
+     },
+     {
+      "median": 1.8445,
+      "low": 1.7905,
+      "high": 1.897
+     }
+    ],
+    "100000": [
+     {
+      "median": 3.738,
+      "low": 3.647,
+      "high": 3.8595
+     },
+     {
+      "median": 3.645,
+      "low": 3.5045,
+      "high": 3.714
+     }
+    ]
+   },
+   "steps": {
+    "1000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 1000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 1000.0
+     }
+    },
+    "2000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 2000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 2000.0
+     }
+    },
+    "5000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 5000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 5000.0
+     }
+    },
+    "10000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 10000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 10000.0
+     }
+    },
+    "20000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 20000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 20000.0
+     }
+    },
+    "50000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 50000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 50000.0
+     }
+    },
+    "100000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 100000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 100000.0
+     }
+    }
+   },
+   "wrong": [],
+   "gains": [
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "switched": [
+    1000,
+    2000,
+    5000,
+    10000,
+    20000,
+    50000,
+    100000
+   ],
+   "found": false
+  },
+  {
+   "table": "three keys, half returned",
+   "verdict": {
+    "kind": "NoGain",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.022,
+      "most_ms": 0.098,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.0335,
+      "most_ms": 0.187,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.0865,
+      "most_ms": 0.498,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.353,
+      "most_ms": 0.915,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.3025,
+      "most_ms": 1.9085,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 0.874,
+      "most_ms": 5.625,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 1.293,
+      "most_ms": 11.7455,
+      "saves_time": false
+     }
+    ]
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.024,
+      "low": 0.0185,
+      "high": 0.0285
+     },
+     {
+      "median": 0.0195,
+      "low": 0.013,
+      "high": 0.024
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.0315,
+      "low": 0.0205,
+      "high": 0.0405
+     },
+     {
+      "median": 0.027,
+      "low": 0.0215,
+      "high": 0.033
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.075,
+      "low": 0.0655,
+      "high": 0.094
+     },
+     {
+      "median": 0.0715,
+      "low": 0.0505,
+      "high": 0.0795
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.369,
+      "low": 0.3415,
+      "high": 0.376
+     },
+     {
+      "median": 0.3645,
+      "low": 0.325,
+      "high": 0.384
+     }
+    ],
+    "20000": [
+     {
+      "median": 0.25,
+      "low": 0.227,
+      "high": 0.2795
+     },
+     {
+      "median": 0.1845,
+      "low": 0.125,
+      "high": 0.2715
+     }
+    ],
+    "50000": [
+     {
+      "median": 0.7275,
+      "low": 0.703,
+      "high": 0.756
+     },
+     {
+      "median": 0.621,
+      "low": 0.449,
+      "high": 0.8625
+     }
+    ],
+    "100000": [
+     {
+      "median": 1.2765,
+      "low": 1.1605,
+      "high": 1.3415
+     },
+     {
+      "median": 1.0365,
+      "low": 0.9005,
+      "high": 1.2685
+     }
+    ]
+   },
+   "steps": {
+    "1000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 1000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 1000.0
+     }
+    },
+    "2000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 2000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 2000.0
+     }
+    },
+    "5000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 5000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 5000.0
+     }
+    },
+    "10000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 10000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 10000.0
+     }
+    },
+    "20000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 20000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 20000.0
+     }
+    },
+    "50000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 50000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 50000.0
+     }
+    },
+    "100000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 100000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 100000.0
+     }
+    }
+   },
+   "wrong": [],
+   "gains": [],
+   "uncertain": [
+    100000
+   ],
+   "switched": [
+    1000,
+    2000,
+    5000,
+    20000,
+    50000,
+    100000
+   ],
+   "found": false
+  },
+  {
+   "table": "three keys, some text",
+   "verdict": {
+    "kind": "NoGain",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.022,
+      "most_ms": 0.098,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.0335,
+      "most_ms": 0.187,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.0865,
+      "most_ms": 0.498,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.353,
+      "most_ms": 0.915,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.3025,
+      "most_ms": 1.9085,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 0.874,
+      "most_ms": 5.625,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 1.293,
+      "most_ms": 11.7455,
+      "saves_time": false
+     }
+    ]
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.0945,
+      "low": 0.0865,
+      "high": 0.1045
+     },
+     {
+      "median": 0.099,
+      "low": 0.093,
+      "high": 0.104
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.177,
+      "low": 0.171,
+      "high": 0.185
+     },
+     {
+      "median": 0.185,
+      "low": 0.1645,
+      "high": 0.2
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.4645,
+      "low": 0.455,
+      "high": 0.476
+     },
+     {
+      "median": 0.479,
+      "low": 0.467,
+      "high": 0.495
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.907,
+      "low": 0.887,
+      "high": 0.9255
+     },
+     {
+      "median": 0.902,
+      "low": 0.888,
+      "high": 0.9265
+     }
+    ],
+    "20000": [
+     {
+      "median": 1.8415,
+      "low": 1.818,
+      "high": 1.9075
+     },
+     {
+      "median": 1.8895,
+      "low": 1.8485,
+      "high": 1.924
+     }
+    ],
+    "50000": [
+     {
+      "median": 4.84,
+      "low": 4.796,
+      "high": 4.8855
+     },
+     {
+      "median": 4.853,
+      "low": 4.8215,
+      "high": 4.8915
+     }
+    ],
+    "100000": [
+     {
+      "median": 10.0,
+      "low": 9.8985,
+      "high": 10.1035
+     },
+     {
+      "median": 10.161,
+      "low": 10.0745,
+      "high": 10.236
+     }
+    ]
+   },
+   "steps": {
+    "1000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 1000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 1000.0
+     }
+    },
+    "2000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 2000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 2000.0
+     }
+    },
+    "5000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 5000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 5000.0
+     }
+    },
+    "10000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 10000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 10000.0
+     }
+    },
+    "20000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 20000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 20000.0
+     }
+    },
+    "50000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 50000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 50000.0
+     }
+    },
+    "100000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 100000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 100000.0
+     }
+    }
+   },
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "switched": [],
+   "found": false
+  },
+  {
+   "table": "three keys, a third returned",
+   "verdict": {
+    "kind": "NoGain",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.022,
+      "most_ms": 0.098,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.0335,
+      "most_ms": 0.187,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.0865,
+      "most_ms": 0.498,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.353,
+      "most_ms": 0.915,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.3025,
+      "most_ms": 1.9085,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 0.874,
+      "most_ms": 5.625,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 1.293,
+      "most_ms": 11.7455,
+      "saves_time": false
+     }
+    ]
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.0425,
+      "low": 0.036,
+      "high": 0.0465
+     },
+     {
+      "median": 0.0395,
+      "low": 0.0355,
+      "high": 0.0445
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.068,
+      "low": 0.0595,
+      "high": 0.075
+     },
+     {
+      "median": 0.078,
+      "low": 0.0745,
+      "high": 0.089
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.1865,
+      "low": 0.1775,
+      "high": 0.2065
+     },
+     {
+      "median": 0.1995,
+      "low": 0.186,
+      "high": 0.213
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.3915,
+      "low": 0.3615,
+      "high": 0.41
+     },
+     {
+      "median": 0.358,
+      "low": 0.3415,
+      "high": 0.3675
+     }
+    ],
+    "20000": [
+     {
+      "median": 0.731,
+      "low": 0.6925,
+      "high": 0.765
+     },
+     {
+      "median": 0.749,
+      "low": 0.721,
+      "high": 0.7945
+     }
+    ],
+    "50000": [
+     {
+      "median": 1.8355,
+      "low": 1.814,
+      "high": 1.8705
+     },
+     {
+      "median": 1.7885,
+      "low": 1.7445,
+      "high": 1.846
+     }
+    ],
+    "100000": [
+     {
+      "median": 3.784,
+      "low": 3.58,
+      "high": 3.8835
+     },
+     {
+      "median": 3.7315,
+      "low": 3.6835,
+      "high": 3.793
+     }
+    ]
+   },
+   "steps": {
+    "1000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 1000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 1000.0
+     }
+    },
+    "2000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 2000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 2000.0
+     }
+    },
+    "5000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 5000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 5000.0
+     }
+    },
+    "10000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 10000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 10000.0
+     }
+    },
+    "20000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 20000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 20000.0
+     }
+    },
+    "50000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 50000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 50000.0
+     }
+    },
+    "100000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 100000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 100000.0
+     }
+    }
+   },
+   "wrong": [],
+   "gains": [
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "switched": [],
+   "found": false
+  },
+  {
+   "table": "2 million rows, no column unique",
+   "verdict": {
+    "kind": "NoGain",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.022,
+      "most_ms": 0.098,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.0335,
+      "most_ms": 0.187,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.0865,
+      "most_ms": 0.498,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.353,
+      "most_ms": 0.915,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.3025,
+      "most_ms": 1.9085,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 0.874,
+      "most_ms": 5.625,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 1.293,
+      "most_ms": 11.7455,
+      "saves_time": false
+     }
+    ]
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.0405,
+      "low": 0.0315,
+      "high": 0.046
+     },
+     {
+      "median": 0.0485,
+      "low": 0.0415,
+      "high": 0.054
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.0715,
+      "low": 0.057,
+      "high": 0.08
+     },
+     {
+      "median": 0.081,
+      "low": 0.072,
+      "high": 0.0895
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.181,
+      "low": 0.1765,
+      "high": 0.1955
+     },
+     {
+      "median": 0.1885,
+      "low": 0.183,
+      "high": 0.1955
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.3665,
+      "low": 0.35,
+      "high": 0.383
+     },
+     {
+      "median": 0.3645,
+      "low": 0.333,
+      "high": 0.4205
+     }
+    ],
+    "20000": [
+     {
+      "median": 0.743,
+      "low": 0.71,
+      "high": 0.7685
+     },
+     {
+      "median": 0.7045,
+      "low": 0.6755,
+      "high": 0.763
+     }
+    ],
+    "50000": [
+     {
+      "median": 1.849,
+      "low": 1.8345,
+      "high": 1.8935
+     },
+     {
+      "median": 1.8865,
+      "low": 1.8585,
+      "high": 1.923
+     }
+    ],
+    "100000": [
+     {
+      "median": 3.734,
+      "low": 3.6855,
+      "high": 3.8065
+     },
+     {
+      "median": 3.772,
+      "low": 3.741,
+      "high": 3.815
+     }
+    ]
+   },
+   "steps": {
+    "1000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 1000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 1000.0
+     }
+    },
+    "2000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 2000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 2000.0
+     }
+    },
+    "5000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 5000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 5000.0
+     }
+    },
+    "10000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 10000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 10000.0
+     }
+    },
+    "20000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 20000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 20000.0
+     }
+    },
+    "50000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 50000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 50000.0
+     }
+    },
+    "100000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 100000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 100000.0
+     }
+    }
+   },
+   "wrong": [],
+   "gains": [
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "switched": [],
+   "found": false
+  },
+  {
+   "table": "three keys, whole, in order",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.036,
+      "most_ms": 0.1335,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.084,
+      "most_ms": 0.2425,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.203,
+      "most_ms": 0.673,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.369,
+      "most_ms": 1.36,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.8105,
+      "most_ms": 2.691,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 1.9245,
+      "most_ms": 7.047,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 3.863,
+      "most_ms": 16.6265,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.098,
+      "low": 0.0925,
+      "high": 0.1065
+     },
+     {
+      "median": 0.0835,
+      "low": 0.077,
+      "high": 0.1005
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.1855,
+      "low": 0.176,
+      "high": 0.191
+     },
+     {
+      "median": 0.1895,
+      "low": 0.1765,
+      "high": 0.2015
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.473,
+      "low": 0.458,
+      "high": 0.4895
+     },
+     {
+      "median": 0.484,
+      "low": 0.459,
+      "high": 0.5025
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.9655,
+      "low": 0.9115,
+      "high": 0.9965
+     },
+     {
+      "median": 0.9485,
+      "low": 0.9265,
+      "high": 0.9885
+     }
+    ],
+    "20000": [
+     {
+      "median": 1.8745,
+      "low": 1.86,
+      "high": 1.9065
+     },
+     {
+      "median": 1.9535,
+      "low": 1.934,
+      "high": 1.9845
+     }
+    ],
+    "50000": [
+     {
+      "median": 4.8175,
+      "low": 4.7535,
+      "high": 4.854
+     },
+     {
+      "median": 4.886,
+      "low": 4.8075,
+      "high": 4.9435
+     }
+    ],
+    "100000": [
+     {
+      "median": 10.831,
+      "low": 10.2435,
+      "high": 11.553
+     },
+     {
+      "median": 9.72,
+      "low": 9.7075,
+      "high": 9.816
+     }
+    ]
+   },
+   "steps": {
+    "1000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 1000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 1000.0
+     }
+    },
+    "2000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 2000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 2000.0
+     }
+    },
+    "5000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 5000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 5000.0
+     }
+    },
+    "10000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 10000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 10000.0
+     }
+    },
+    "20000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 20000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 20000.0
+     }
+    },
+    "50000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 50000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 50000.0
+     }
+    },
+    "100000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 100000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 100000.0
+     }
+    }
+   },
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "switched": [],
+   "found": true
+  },
+  {
+   "table": "three keys, whole, fast disk",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.036,
+      "most_ms": 0.1335,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.084,
+      "most_ms": 0.2425,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.203,
+      "most_ms": 0.673,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.369,
+      "most_ms": 1.36,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.8105,
+      "most_ms": 2.691,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 1.9245,
+      "most_ms": 7.047,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 3.863,
+      "most_ms": 16.6265,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.06,
+      "low": 0.056,
+      "high": 0.065
+     },
+     {
+      "median": 0.057,
+      "low": 0.051,
+      "high": 0.064
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.107,
+      "low": 0.0875,
+      "high": 0.1145
+     },
+     {
+      "median": 0.0965,
+      "low": 0.0885,
+      "high": 0.1005
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.2515,
+      "low": 0.2415,
+      "high": 0.2675
+     },
+     {
+      "median": 0.2585,
+      "low": 0.234,
+      "high": 0.2635
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.502,
+      "low": 0.475,
+      "high": 0.527
+     },
+     {
+      "median": 0.5045,
+      "low": 0.4685,
+      "high": 0.5225
+     }
+    ],
+    "20000": [
+     {
+      "median": 0.9065,
+      "low": 0.895,
+      "high": 0.9235
+     },
+     {
+      "median": 0.9265,
+      "low": 0.9045,
+      "high": 0.964
+     }
+    ],
+    "50000": [
+     {
+      "median": 2.4255,
+      "low": 2.3975,
+      "high": 2.4825
+     },
+     {
+      "median": 2.383,
+      "low": 2.3275,
+      "high": 2.4365
+     }
+    ],
+    "100000": [
+     {
+      "median": 4.9675,
+      "low": 4.8865,
+      "high": 5.0425
+     },
+     {
+      "median": 4.909,
+      "low": 4.8185,
+      "high": 4.964
+     }
+    ]
+   },
+   "steps": {
+    "1000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 1000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 1000.0
+     }
+    },
+    "2000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 2000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 2000.0
+     }
+    },
+    "5000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 5000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 5000.0
+     }
+    },
+    "10000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 10000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 10000.0
+     }
+    },
+    "20000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 20000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 20000.0
+     }
+    },
+    "50000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 50000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 50000.0
+     }
+    },
+    "100000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 100000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 100000.0
+     }
+    }
+   },
+   "wrong": [],
+   "gains": [
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "switched": [
+    1000,
+    2000,
+    5000,
+    10000,
+    20000,
+    50000,
+    100000
+   ],
+   "found": true
+  },
+  {
+   "table": "three keys, whole, wide",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.036,
+      "most_ms": 0.1335,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.084,
+      "most_ms": 0.2425,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.203,
+      "most_ms": 0.673,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.369,
+      "most_ms": 1.36,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.8105,
+      "most_ms": 2.691,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 1.9245,
+      "most_ms": 7.047,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 3.863,
+      "most_ms": 16.6265,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.046,
+      "low": 0.036,
+      "high": 0.05
+     },
+     {
+      "median": 0.048,
+      "low": 0.0415,
+      "high": 0.053
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.084,
+      "low": 0.073,
+      "high": 0.089
+     },
+     {
+      "median": 0.087,
+      "low": 0.0805,
+      "high": 0.094
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.188,
+      "low": 0.1775,
+      "high": 0.207
+     },
+     {
+      "median": 0.2075,
+      "low": 0.193,
+      "high": 0.227
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.362,
+      "low": 0.3515,
+      "high": 0.384
+     },
+     {
+      "median": 0.3735,
+      "low": 0.3565,
+      "high": 0.409
+     }
+    ],
+    "20000": [
+     {
+      "median": 0.8075,
+      "low": 0.743,
+      "high": 0.824
+     },
+     {
+      "median": 0.746,
+      "low": 0.71,
+      "high": 0.783
+     }
+    ],
+    "50000": [
+     {
+      "median": 1.899,
+      "low": 1.8765,
+      "high": 1.96
+     },
+     {
+      "median": 1.9305,
+      "low": 1.9075,
+      "high": 1.9605
+     }
+    ],
+    "100000": [
+     {
+      "median": 3.7745,
+      "low": 3.718,
+      "high": 3.837
+     },
+     {
+      "median": 3.8225,
+      "low": 3.714,
+      "high": 3.864
+     }
+    ]
+   },
+   "steps": {
+    "1000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 1000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 1000.0
+     }
+    },
+    "2000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 2000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 2000.0
+     }
+    },
+    "5000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 5000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 5000.0
+     }
+    },
+    "10000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 10000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 10000.0
+     }
+    },
+    "20000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 20000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 20000.0
+     }
+    },
+    "50000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 50000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 50000.0
+     }
+    },
+    "100000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 100000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 100000.0
+     }
+    }
+   },
+   "wrong": [],
+   "gains": [
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "switched": [],
+   "found": true
+  },
+  {
+   "table": "eight keys, all returned",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.057,
+      "most_ms": 0.1515,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.083,
+      "most_ms": 0.296,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.236,
+      "most_ms": 0.718,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.4445,
+      "most_ms": 1.56,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.8175,
+      "most_ms": 2.7375,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 2.082,
+      "most_ms": 8.0565,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 4.34,
+      "most_ms": 17.759,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.1415,
+      "low": 0.131,
+      "high": 0.1495
+     },
+     {
+      "median": 0.146,
+      "low": 0.1365,
+      "high": 0.152
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.27,
+      "low": 0.2575,
+      "high": 0.279
+     },
+     {
+      "median": 0.2915,
+      "low": 0.281,
+      "high": 0.3025
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.656,
+      "low": 0.6195,
+      "high": 0.6765
+     },
+     {
+      "median": 0.643,
+      "low": 0.6275,
+      "high": 0.6595
+     }
+    ],
+    "10000": [
+     {
+      "median": 1.2585,
+      "low": 1.244,
+      "high": 1.274
+     },
+     {
+      "median": 1.2515,
+      "low": 1.237,
+      "high": 1.2945
+     }
+    ],
+    "20000": [
+     {
+      "median": 2.5875,
+      "low": 2.5595,
+      "high": 2.62
+     },
+     {
+      "median": 2.7075,
+      "low": 2.6055,
+      "high": 2.743
+     }
+    ],
+    "50000": [
+     {
+      "median": 6.6495,
+      "low": 6.511,
+      "high": 6.702
+     },
+     {
+      "median": 6.602,
+      "low": 6.5425,
+      "high": 6.7135
+     }
+    ],
+    "100000": [
+     {
+      "median": 13.9125,
+      "low": 13.7715,
+      "high": 13.971
+     },
+     {
+      "median": 13.86,
+      "low": 13.7375,
+      "high": 14.1115
+     }
+    ]
+   },
+   "steps": {
+    "1000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 1000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 1000.0
+     }
+    },
+    "2000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 2000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 2000.0
+     }
+    },
+    "5000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 5000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 5000.0
+     }
+    },
+    "10000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 10000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 10000.0
+     }
+    },
+    "20000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 20000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 20000.0
+     }
+    },
+    "50000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 50000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 50000.0
+     }
+    },
+    "100000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 100000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 100000.0
+     }
+    }
+   },
+   "wrong": [],
+   "gains": [
+    10000,
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "switched": [],
+   "found": true
+  },
+  {
+   "table": "eight keys, half returned",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.057,
+      "most_ms": 0.1515,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.083,
+      "most_ms": 0.296,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.236,
+      "most_ms": 0.718,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.4445,
+      "most_ms": 1.56,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.8175,
+      "most_ms": 2.7375,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 2.082,
+      "most_ms": 8.0565,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 4.34,
+      "most_ms": 17.759,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.0425,
+      "low": 0.0355,
+      "high": 0.0495
+     },
+     {
+      "median": 0.033,
+      "low": 0.0235,
+      "high": 0.0435
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.2755,
+      "low": 0.2685,
+      "high": 0.284
+     },
+     {
+      "median": 0.272,
+      "low": 0.261,
+      "high": 0.2825
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.126,
+      "low": 0.1125,
+      "high": 0.1425
+     },
+     {
+      "median": 0.124,
+      "low": 0.114,
+      "high": 0.135
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.2905,
+      "low": 0.2165,
+      "high": 0.315
+     },
+     {
+      "median": 0.279,
+      "low": 0.263,
+      "high": 0.2995
+     }
+    ],
+    "20000": [
+     {
+      "median": 0.6125,
+      "low": 0.582,
+      "high": 0.644
+     },
+     {
+      "median": 0.286,
+      "low": 0.2425,
+      "high": 0.3105
+     }
+    ],
+    "50000": [
+     {
+      "median": 1.6635,
+      "low": 1.5975,
+      "high": 1.686
+     },
+     {
+      "median": 1.14,
+      "low": 0.989,
+      "high": 1.2625
+     }
+    ],
+    "100000": [
+     {
+      "median": 1.163,
+      "low": 1.018,
+      "high": 1.2565
+     },
+     {
+      "median": 2.7495,
+      "low": 2.6005,
+      "high": 2.9135
+     }
+    ]
+   },
+   "steps": {
+    "1000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 1000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 1000.0
+     }
+    },
+    "2000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 2000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 2000.0
+     }
+    },
+    "5000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 5000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 5000.0
+     }
+    },
+    "10000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 10000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 10000.0
+     }
+    },
+    "20000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 20000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 20000.0
+     }
+    },
+    "50000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 50000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 50000.0
+     }
+    },
+    "100000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 100000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 100000.0
+     }
+    }
+   },
+   "wrong": [],
+   "gains": [
+    100000
+   ],
+   "uncertain": [
+    50000
+   ],
+   "switched": [
+    1000,
+    5000,
+    10000,
+    20000,
+    50000,
+    100000
+   ],
+   "found": true
+  },
+  {
+   "table": "eight keys, fast disk",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.057,
+      "most_ms": 0.1515,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.083,
+      "most_ms": 0.296,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.236,
+      "most_ms": 0.718,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.4445,
+      "most_ms": 1.56,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.8175,
+      "most_ms": 2.7375,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 2.082,
+      "most_ms": 8.0565,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 4.34,
+      "most_ms": 17.759,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.057,
+      "low": 0.048,
+      "high": 0.065
+     },
+     {
+      "median": 0.0615,
+      "low": 0.0555,
+      "high": 0.0675
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.1195,
+      "low": 0.1115,
+      "high": 0.1285
+     },
+     {
+      "median": 0.13,
+      "low": 0.1095,
+      "high": 0.1395
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.289,
+      "low": 0.264,
+      "high": 0.302
+     },
+     {
+      "median": 0.2915,
+      "low": 0.27,
+      "high": 0.317
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.521,
+      "low": 0.4875,
+      "high": 0.548
+     },
+     {
+      "median": 0.5,
+      "low": 0.476,
+      "high": 0.545
+     }
+    ],
+    "20000": [
+     {
+      "median": 1.0595,
+      "low": 1.01,
+      "high": 1.0735
+     },
+     {
+      "median": 1.0185,
+      "low": 0.981,
+      "high": 1.049
+     }
+    ],
+    "50000": [
+     {
+      "median": 2.527,
+      "low": 2.4875,
+      "high": 2.602
+     },
+     {
+      "median": 2.756,
+      "low": 2.645,
+      "high": 2.7995
+     }
+    ],
+    "100000": [
+     {
+      "median": 5.2425,
+      "low": 5.0945,
+      "high": 5.373
+     },
+     {
+      "median": 5.533,
+      "low": 5.3525,
+      "high": 5.63
+     }
+    ]
+   },
+   "steps": {
+    "1000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 1000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 1000.0
+     }
+    },
+    "2000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 2000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 2000.0
+     }
+    },
+    "5000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 5000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 5000.0
+     }
+    },
+    "10000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 10000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 10000.0
+     }
+    },
+    "20000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 20000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 20000.0
+     }
+    },
+    "50000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 50000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 50000.0
+     }
+    },
+    "100000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 100000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 100000.0
+     }
+    }
+   },
+   "wrong": [],
+   "gains": [
+    50000,
+    100000
+   ],
+   "uncertain": [
+    20000
+   ],
+   "switched": [
+    1000,
+    2000,
+    5000,
+    10000,
+    20000,
+    50000,
+    100000
+   ],
+   "found": true
+  },
+  {
+   "table": "eight keys, random numbers",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.057,
+      "most_ms": 0.1515,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.083,
+      "most_ms": 0.296,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.236,
+      "most_ms": 0.718,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.4445,
+      "most_ms": 1.56,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.8175,
+      "most_ms": 2.7375,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 2.082,
+      "most_ms": 8.0565,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 4.34,
+      "most_ms": 17.759,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.0595,
+      "low": 0.0535,
+      "high": 0.0655
+     },
+     {
+      "median": 0.063,
+      "low": 0.0515,
+      "high": 0.074
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.07,
+      "low": 0.0655,
+      "high": 0.077
+     },
+     {
+      "median": 0.0405,
+      "low": 0.0315,
+      "high": 0.0595
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.2805,
+      "low": 0.2495,
+      "high": 0.3135
+     },
+     {
+      "median": 0.29,
+      "low": 0.2645,
+      "high": 0.3165
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.5095,
+      "low": 0.4895,
+      "high": 0.558
+     },
+     {
+      "median": 0.5605,
+      "low": 0.526,
+      "high": 0.592
+     }
+    ],
+    "20000": [
+     {
+      "median": 1.0955,
+      "low": 1.0785,
+      "high": 1.14
+     },
+     {
+      "median": 1.061,
+      "low": 1.0345,
+      "high": 1.1015
+     }
+    ],
+    "50000": [
+     {
+      "median": 2.735,
+      "low": 2.7095,
+      "high": 2.817
+     },
+     {
+      "median": 2.7545,
+      "low": 2.666,
+      "high": 2.817
+     }
+    ],
+    "100000": [
+     {
+      "median": 5.4385,
+      "low": 5.146,
+      "high": 5.6095
+     },
+     {
+      "median": 5.559,
+      "low": 5.445,
+      "high": 5.667
+     }
+    ]
+   },
+   "steps": {
+    "1000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 1000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 1000.0
+     }
+    },
+    "2000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 2000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c1 = 0)"
+      ],
+      "rows": 2000.0
+     }
+    },
+    "5000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 5000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 5000.0
+     }
+    },
+    "10000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 10000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 10000.0
+     }
+    },
+    "20000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 20000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 20000.0
+     }
+    },
+    "50000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 50000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 50000.0
+     }
+    },
+    "100000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 100000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+      ],
+      "rows": 100000.0
+     }
+    }
+   },
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "switched": [
+    2000
+   ],
+   "found": true
+  },
+  {
+   "table": "events, 3 million, no index",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.02,
+      "most_ms": 0.096,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.035,
+      "most_ms": 0.1835,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.09,
+      "most_ms": 0.456,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.351,
+      "most_ms": 0.8995,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.344,
+      "most_ms": 1.8345,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 0.907,
+      "most_ms": 4.5745,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 1.9575,
+      "most_ms": 11.095,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 100000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.883,
+      "low": 0.341,
+      "high": 1.224
+     },
+     {
+      "median": -0.0665,
+      "low": -0.788,
+      "high": 0.26
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.4525,
+      "low": 0.246,
+      "high": 0.864
+     },
+     {
+      "median": 0.86,
+      "low": 0.435,
+      "high": 1.241
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.4,
+      "low": 0.0855,
+      "high": 0.882
+     },
+     {
+      "median": 0.638,
+      "low": 0.29,
+      "high": 0.758
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.593,
+      "low": 0.2415,
+      "high": 1.217
+     },
+     {
+      "median": 0.3415,
+      "low": -0.0635,
+      "high": 0.8265
+     }
+    ],
+    "20000": [
+     {
+      "median": 1.0895,
+      "low": 0.4895,
+      "high": 1.628
+     },
+     {
+      "median": 2.1045,
+      "low": 1.6335,
+      "high": 2.503
+     }
+    ],
+    "50000": [
+     {
+      "median": 2.9475,
+      "low": 2.3345,
+      "high": 3.567
+     },
+     {
+      "median": 2.446,
+      "low": 1.9465,
+      "high": 2.7775
+     }
+    ],
+    "100000": [
+     {
+      "median": 6.8115,
+      "low": 6.452,
+      "high": 7.63
+     },
+     {
+      "median": 8.224,
+      "low": 7.9765,
+      "high": 8.396
+     }
+    ]
+   },
+   "steps": {
+    "1000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Gather Merge",
+       "Node Type: Sort",
+       "Node Type: Seq Scan Filter: (c3 = 0)"
+      ],
+      "rows": 1000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Gather",
+       "Node Type: Seq Scan Filter: (c3 = 0)"
+      ],
+      "rows": 1000.0
+     }
+    },
+    "2000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Gather Merge",
+       "Node Type: Unique",
+       "Node Type: Sort",
+       "Node Type: Seq Scan Filter: (c3 = 0)"
+      ],
+      "rows": 2000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Gather",
+       "Node Type: Seq Scan Filter: (c3 = 0)"
+      ],
+      "rows": 2000.0
+     }
+    },
+    "5000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Gather Merge",
+       "Node Type: Unique",
+       "Node Type: Sort",
+       "Node Type: Seq Scan Filter: (c3 = 0)"
+      ],
+      "rows": 5000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Gather",
+       "Node Type: Seq Scan Filter: (c3 = 0)"
+      ],
+      "rows": 5000.0
+     }
+    },
+    "10000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Gather Merge",
+       "Node Type: Unique",
+       "Node Type: Sort",
+       "Node Type: Seq Scan Filter: (c3 = 0)"
+      ],
+      "rows": 10000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Gather",
+       "Node Type: Seq Scan Filter: (c3 = 0)"
+      ],
+      "rows": 10000.0
+     }
+    },
+    "20000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Gather",
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan Filter: (c3 = 0)"
+      ],
+      "rows": 20000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Gather",
+       "Node Type: Seq Scan Filter: (c3 = 0)"
+      ],
+      "rows": 20000.0
+     }
+    },
+    "50000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Gather",
+       "Node Type: Seq Scan Filter: (c3 = 0)"
+      ],
+      "rows": 50000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Gather",
+       "Node Type: Seq Scan Filter: (c3 = 0)"
+      ],
+      "rows": 50000.0
+     }
+    },
+    "100000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Gather",
+       "Node Type: Seq Scan Filter: (c3 = 0)"
+      ],
+      "rows": 100000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Gather",
+       "Node Type: Seq Scan Filter: (c3 = 0)"
+      ],
+      "rows": 100000.0
+     }
+    }
+   },
+   "wrong": [],
+   "gains": [
+    50000,
+    100000
+   ],
+   "uncertain": [
+    1000,
+    2000,
+    10000,
+    20000
+   ],
+   "switched": [],
+   "found": true
+  },
+  {
+   "table": "events, index on the kind",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.02,
+      "most_ms": 0.096,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.035,
+      "most_ms": 0.1835,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.09,
+      "most_ms": 0.456,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.351,
+      "most_ms": 0.8995,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.344,
+      "most_ms": 1.8345,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 0.907,
+      "most_ms": 4.5745,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 1.9575,
+      "most_ms": 11.095,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 100000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.0935,
+      "low": 0.089,
+      "high": 0.1035
+     },
+     {
+      "median": 0.1025,
+      "low": 0.0955,
+      "high": 0.109
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.206,
+      "low": 0.1965,
+      "high": 0.209
+     },
+     {
+      "median": 0.22,
+      "low": 0.2135,
+      "high": 0.2275
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.468,
+      "low": 0.4575,
+      "high": 0.488
+     },
+     {
+      "median": 0.4745,
+      "low": 0.458,
+      "high": 0.488
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.9255,
+      "low": 0.9025,
+      "high": 0.946
+     },
+     {
+      "median": 0.977,
+      "low": 0.94,
+      "high": 1.008
+     }
+    ],
+    "20000": [
+     {
+      "median": 1.9725,
+      "low": 1.9455,
+      "high": 2.042
+     },
+     {
+      "median": 1.9785,
+      "low": 1.938,
+      "high": 2.066
+     }
+    ],
+    "50000": [
+     {
+      "median": 4.8355,
+      "low": 4.804,
+      "high": 4.8605
+     },
+     {
+      "median": 4.8325,
+      "low": 4.799,
+      "high": 4.878
+     }
+    ],
+    "100000": [
+     {
+      "median": 9.7935,
+      "low": 9.73,
+      "high": 9.8285
+     },
+     {
+      "median": 9.8695,
+      "low": 9.777,
+      "high": 10.0075
+     }
+    ]
+   },
+   "steps": {
+    "1000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Bitmap Heap Scan",
+       "Node Type: Bitmap Index Scan Index Name: example_c3_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 1000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Bitmap Heap Scan",
+       "Node Type: Bitmap Index Scan Index Name: example_c3_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 1000.0
+     }
+    },
+    "2000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Bitmap Heap Scan",
+       "Node Type: Bitmap Index Scan Index Name: example_c3_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 2000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Bitmap Heap Scan",
+       "Node Type: Bitmap Index Scan Index Name: example_c3_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 2000.0
+     }
+    },
+    "5000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Bitmap Heap Scan",
+       "Node Type: Bitmap Index Scan Index Name: example_c3_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 5000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Bitmap Heap Scan",
+       "Node Type: Bitmap Index Scan Index Name: example_c3_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 5000.0
+     }
+    },
+    "10000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Bitmap Heap Scan",
+       "Node Type: Bitmap Index Scan Index Name: example_c3_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 10000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Bitmap Heap Scan",
+       "Node Type: Bitmap Index Scan Index Name: example_c3_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 10000.0
+     }
+    },
+    "20000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Bitmap Heap Scan",
+       "Node Type: Bitmap Index Scan Index Name: example_c3_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 20000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Bitmap Heap Scan",
+       "Node Type: Bitmap Index Scan Index Name: example_c3_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 20000.0
+     }
+    },
+    "50000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Bitmap Heap Scan",
+       "Node Type: Bitmap Index Scan Index Name: example_c3_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 50000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Bitmap Heap Scan",
+       "Node Type: Bitmap Index Scan Index Name: example_c3_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 50000.0
+     }
+    },
+    "100000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Bitmap Heap Scan",
+       "Node Type: Bitmap Index Scan Index Name: example_c3_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 100000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Bitmap Heap Scan",
+       "Node Type: Bitmap Index Scan Index Name: example_c3_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 100000.0
+     }
+    }
+   },
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [
+    10000
+   ],
+   "switched": [],
+   "found": true
+  },
+  {
+   "table": "events, index holds the answer",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.02,
+      "most_ms": 0.096,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.035,
+      "most_ms": 0.1835,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.09,
+      "most_ms": 0.456,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.351,
+      "most_ms": 0.8995,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.344,
+      "most_ms": 1.8345,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 0.907,
+      "most_ms": 4.5745,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 1.9575,
+      "most_ms": 11.095,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 100000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.027,
+      "low": 0.0245,
+      "high": 0.033
+     },
+     {
+      "median": 0.029,
+      "low": 0.0225,
+      "high": 0.035
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.076,
+      "low": 0.0645,
+      "high": 0.0805
+     },
+     {
+      "median": 0.077,
+      "low": 0.0655,
+      "high": 0.0835
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.17,
+      "low": 0.162,
+      "high": 0.1825
+     },
+     {
+      "median": 0.189,
+      "low": 0.1725,
+      "high": 0.2055
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.365,
+      "low": 0.35,
+      "high": 0.39
+     },
+     {
+      "median": 0.361,
+      "low": 0.3395,
+      "high": 0.382
+     }
+    ],
+    "20000": [
+     {
+      "median": 0.721,
+      "low": 0.6905,
+      "high": 0.749
+     },
+     {
+      "median": 0.7955,
+      "low": 0.713,
+      "high": 0.848
+     }
+    ],
+    "50000": [
+     {
+      "median": 1.8305,
+      "low": 1.7835,
+      "high": 1.952
+     },
+     {
+      "median": 1.766,
+      "low": 1.7385,
+      "high": 1.7925
+     }
+    ],
+    "100000": [
+     {
+      "median": 3.7505,
+      "low": 3.6635,
+      "high": 3.8015
+     },
+     {
+      "median": 3.557,
+      "low": 3.4905,
+      "high": 3.6595
+     }
+    ]
+   },
+   "steps": {
+    "1000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c3_c1_c2_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 1000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c3 = 0)"
+      ],
+      "rows": 1000.0
+     }
+    },
+    "2000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c3_c1_c2_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 2000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_c3_c1_c2_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 2000.0
+     }
+    },
+    "5000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c3_c1_c2_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 5000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_c3_c1_c2_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 5000.0
+     }
+    },
+    "10000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c3_c1_c2_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 10000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_c3_c1_c2_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 10000.0
+     }
+    },
+    "20000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c3_c1_c2_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 20000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_c3_c1_c2_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 20000.0
+     }
+    },
+    "50000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c3_c1_c2_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 50000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_c3_c1_c2_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 50000.0
+     }
+    },
+    "100000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c3_c1_c2_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 100000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_c3_c1_c2_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 100000.0
+     }
+    }
+   },
+   "wrong": [],
+   "gains": [
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "switched": [
+    1000
+   ],
+   "found": true
+  },
+  {
+   "table": "events, same index, all returned",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.02,
+      "most_ms": 0.096,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.035,
+      "most_ms": 0.1835,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.09,
+      "most_ms": 0.456,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.351,
+      "most_ms": 0.8995,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.344,
+      "most_ms": 1.8345,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 0.907,
+      "most_ms": 4.5745,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 1.9575,
+      "most_ms": 11.095,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 100000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.043,
+      "low": 0.04,
+      "high": 0.052
+     },
+     {
+      "median": 0.047,
+      "low": 0.0355,
+      "high": 0.0555
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.07,
+      "low": 0.061,
+      "high": 0.076
+     },
+     {
+      "median": 0.0715,
+      "low": 0.0625,
+      "high": 0.0755
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.166,
+      "low": 0.153,
+      "high": 0.1735
+     },
+     {
+      "median": 0.1865,
+      "low": 0.163,
+      "high": 0.205
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.3555,
+      "low": 0.34,
+      "high": 0.3705
+     },
+     {
+      "median": 0.369,
+      "low": 0.351,
+      "high": 0.3935
+     }
+    ],
+    "20000": [
+     {
+      "median": 0.67,
+      "low": 0.655,
+      "high": 0.6905
+     },
+     {
+      "median": 0.645,
+      "low": 0.5925,
+      "high": 0.683
+     }
+    ],
+    "50000": [
+     {
+      "median": 1.798,
+      "low": 1.771,
+      "high": 1.8865
+     },
+     {
+      "median": 1.8685,
+      "low": 1.8135,
+      "high": 1.9395
+     }
+    ],
+    "100000": [
+     {
+      "median": 3.478,
+      "low": 3.322,
+      "high": 3.557
+     },
+     {
+      "median": 3.7725,
+      "low": 3.601,
+      "high": 3.958
+     }
+    ]
+   },
+   "steps": {
+    "1000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c3_c1_c2_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 1000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c3 = 0)"
+      ],
+      "rows": 1000.0
+     }
+    },
+    "2000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c3_c1_c2_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 2000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c3 = 0)"
+      ],
+      "rows": 2000.0
+     }
+    },
+    "5000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c3_c1_c2_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 5000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c3 = 0)"
+      ],
+      "rows": 5000.0
+     }
+    },
+    "10000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c3_c1_c2_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 10000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c3 = 0)"
+      ],
+      "rows": 10000.0
+     }
+    },
+    "20000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c3_c1_c2_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 20000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c3 = 0)"
+      ],
+      "rows": 20000.0
+     }
+    },
+    "50000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c3_c1_c2_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 50000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c3 = 0)"
+      ],
+      "rows": 50000.0
+     }
+    },
+    "100000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c3_c1_c2_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 100000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan Filter: (c3 = 0)"
+      ],
+      "rows": 100000.0
+     }
+    }
+   },
+   "wrong": [],
+   "gains": [
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "switched": [
+    1000,
+    2000,
+    5000,
+    10000,
+    20000,
+    50000,
+    100000
+   ],
+   "found": true
+  },
+  {
+   "table": "events, index in another order",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.02,
+      "most_ms": 0.096,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.035,
+      "most_ms": 0.1835,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.09,
+      "most_ms": 0.456,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.351,
+      "most_ms": 0.8995,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.344,
+      "most_ms": 1.8345,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 0.907,
+      "most_ms": 4.5745,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 1.9575,
+      "most_ms": 11.095,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 100000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.0455,
+      "low": 0.038,
+      "high": 0.056
+     },
+     {
+      "median": 0.042,
+      "low": 0.0375,
+      "high": 0.05
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.076,
+      "low": 0.0675,
+      "high": 0.08
+     },
+     {
+      "median": 0.0735,
+      "low": 0.0665,
+      "high": 0.079
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.1725,
+      "low": 0.1625,
+      "high": 0.182
+     },
+     {
+      "median": 0.1975,
+      "low": 0.1825,
+      "high": 0.2045
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.368,
+      "low": 0.341,
+      "high": 0.382
+     },
+     {
+      "median": 0.396,
+      "low": 0.3765,
+      "high": 0.4155
+     }
+    ],
+    "20000": [
+     {
+      "median": 0.7685,
+      "low": 0.736,
+      "high": 0.821
+     },
+     {
+      "median": 0.7575,
+      "low": 0.7255,
+      "high": 0.795
+     }
+    ],
+    "50000": [
+     {
+      "median": 1.923,
+      "low": 1.866,
+      "high": 1.953
+     },
+     {
+      "median": 1.924,
+      "low": 1.851,
+      "high": 2.013
+     }
+    ],
+    "100000": [
+     {
+      "median": 3.811,
+      "low": 3.699,
+      "high": 3.873
+     },
+     {
+      "median": 3.7775,
+      "low": 3.7215,
+      "high": 3.916
+     }
+    ]
+   },
+   "steps": {
+    "1000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c3_c2_c1_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 1000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_c3_c2_c1_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 1000.0
+     }
+    },
+    "2000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c3_c2_c1_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 2000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_c3_c2_c1_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 2000.0
+     }
+    },
+    "5000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c3_c2_c1_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 5000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_c3_c2_c1_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 5000.0
+     }
+    },
+    "10000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c3_c2_c1_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 10000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_c3_c2_c1_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 10000.0
+     }
+    },
+    "20000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c3_c2_c1_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 20000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_c3_c2_c1_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 20000.0
+     }
+    },
+    "50000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c3_c2_c1_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 50000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_c3_c2_c1_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 50000.0
+     }
+    },
+    "100000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c3_c2_c1_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 100000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_c3_c2_c1_idx Index Cond: (c3 = 0)"
+      ],
+      "rows": 100000.0
+     }
+    }
+   },
+   "wrong": [],
+   "gains": [
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "switched": [],
+   "found": true
+  },
+  {
+   "table": "ten columns, hashed",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.079,
+      "most_ms": 0.1645,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.129,
+      "most_ms": 0.3285,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.322,
+      "most_ms": 0.7725,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.616,
+      "most_ms": 1.4865,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 1.2965,
+      "most_ms": 3.0135,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 3.2765,
+      "most_ms": 7.44,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 6.333,
+      "most_ms": 16.559,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 20000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.159,
+      "low": 0.152,
+      "high": 0.1665
+     },
+     {
+      "median": 0.149,
+      "low": 0.143,
+      "high": 0.158
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.309,
+      "low": 0.304,
+      "high": 0.314
+     },
+     {
+      "median": 0.3075,
+      "low": 0.2905,
+      "high": 0.3185
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.665,
+      "low": 0.6245,
+      "high": 0.695
+     },
+     {
+      "median": 0.72,
+      "low": 0.695,
+      "high": 0.7435
+     }
+    ],
+    "10000": [
+     {
+      "median": 1.6265,
+      "low": 1.546,
+      "high": 1.699
+     },
+     {
+      "median": 1.4085,
+      "low": 1.353,
+      "high": 1.5715
+     }
+    ],
+    "20000": [
+     {
+      "median": 2.8545,
+      "low": 2.827,
+      "high": 2.8905
+     },
+     {
+      "median": 2.8795,
+      "low": 2.842,
+      "high": 2.922
+     }
+    ],
+    "50000": [
+     {
+      "median": 7.191,
+      "low": 7.068,
+      "high": 7.286
+     },
+     {
+      "median": 7.1865,
+      "low": 7.1095,
+      "high": 7.262
+     }
+    ],
+    "100000": [
+     {
+      "median": 15.2405,
+      "low": 15.0905,
+      "high": 15.438
+     },
+     {
+      "median": 15.681,
+      "low": 15.4485,
+      "high": 15.7945
+     }
+    ]
+   },
+   "steps": {
+    "1000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 1000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 1000.0
+     }
+    },
+    "2000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 2000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 2000.0
+     }
+    },
+    "5000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 5000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 5000.0
+     }
+    },
+    "10000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 10000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 10000.0
+     }
+    },
+    "20000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 20000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 20000.0
+     }
+    },
+    "50000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 50000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 50000.0
+     }
+    },
+    "100000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 100000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 100000.0
+     }
+    }
+   },
+   "wrong": [],
+   "gains": [
+    10000,
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "switched": [],
+   "found": true
+  },
+  {
+   "table": "ten columns in one index",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.079,
+      "most_ms": 0.1645,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.129,
+      "most_ms": 0.3285,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.322,
+      "most_ms": 0.7725,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.616,
+      "most_ms": 1.4865,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 1.2965,
+      "most_ms": 3.0135,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 3.2765,
+      "most_ms": 7.44,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 6.333,
+      "most_ms": 16.559,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 20000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.083,
+      "low": 0.0665,
+      "high": 0.0895
+     },
+     {
+      "median": 0.07,
+      "low": 0.064,
+      "high": 0.0785
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.1315,
+      "low": 0.1205,
+      "high": 0.148
+     },
+     {
+      "median": 0.145,
+      "low": 0.127,
+      "high": 0.1575
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.313,
+      "low": 0.289,
+      "high": 0.354
+     },
+     {
+      "median": 0.312,
+      "low": 0.297,
+      "high": 0.3265
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.5975,
+      "low": 0.5575,
+      "high": 0.615
+     },
+     {
+      "median": 0.6,
+      "low": 0.548,
+      "high": 0.643
+     }
+    ],
+    "20000": [
+     {
+      "median": 1.2505,
+      "low": 1.235,
+      "high": 1.2795
+     },
+     {
+      "median": 1.2235,
+      "low": 1.191,
+      "high": 1.238
+     }
+    ],
+    "50000": [
+     {
+      "median": 3.1065,
+      "low": 3.055,
+      "high": 3.1485
+     },
+     {
+      "median": 3.1535,
+      "low": 3.064,
+      "high": 3.2305
+     }
+    ],
+    "100000": [
+     {
+      "median": 6.307,
+      "low": 5.996,
+      "high": 6.435
+     },
+     {
+      "median": 6.2685,
+      "low": 6.063,
+      "high": 6.3865
+     }
+    ]
+   },
+   "steps": {
+    "1000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c1_c2_c3_c4_c5_c6_c7_c8_c9_c10_idx"
+      ],
+      "rows": 1000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_c1_c2_c3_c4_c5_c6_c7_c8_c9_c10_idx"
+      ],
+      "rows": 1000.0
+     }
+    },
+    "2000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c1_c2_c3_c4_c5_c6_c7_c8_c9_c10_idx"
+      ],
+      "rows": 2000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_c1_c2_c3_c4_c5_c6_c7_c8_c9_c10_idx"
+      ],
+      "rows": 2000.0
+     }
+    },
+    "5000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c1_c2_c3_c4_c5_c6_c7_c8_c9_c10_idx"
+      ],
+      "rows": 5000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_c1_c2_c3_c4_c5_c6_c7_c8_c9_c10_idx"
+      ],
+      "rows": 5000.0
+     }
+    },
+    "10000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c1_c2_c3_c4_c5_c6_c7_c8_c9_c10_idx"
+      ],
+      "rows": 10000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_c1_c2_c3_c4_c5_c6_c7_c8_c9_c10_idx"
+      ],
+      "rows": 10000.0
+     }
+    },
+    "20000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c1_c2_c3_c4_c5_c6_c7_c8_c9_c10_idx"
+      ],
+      "rows": 20000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_c1_c2_c3_c4_c5_c6_c7_c8_c9_c10_idx"
+      ],
+      "rows": 20000.0
+     }
+    },
+    "50000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c1_c2_c3_c4_c5_c6_c7_c8_c9_c10_idx"
+      ],
+      "rows": 50000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_c1_c2_c3_c4_c5_c6_c7_c8_c9_c10_idx"
+      ],
+      "rows": 50000.0
+     }
+    },
+    "100000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_c1_c2_c3_c4_c5_c6_c7_c8_c9_c10_idx"
+      ],
+      "rows": 100000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_c1_c2_c3_c4_c5_c6_c7_c8_c9_c10_idx"
+      ],
+      "rows": 100000.0
+     }
+    }
+   },
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "switched": [],
+   "found": true
+  },
+  {
+   "table": "ten columns, more memory",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.079,
+      "most_ms": 0.1645,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.129,
+      "most_ms": 0.3285,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.322,
+      "most_ms": 0.7725,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.616,
+      "most_ms": 1.4865,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 1.2965,
+      "most_ms": 3.0135,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 3.2765,
+      "most_ms": 7.44,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 6.333,
+      "most_ms": 16.559,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 20000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.183,
+      "low": 0.1715,
+      "high": 0.192
+     },
+     {
+      "median": 0.1525,
+      "low": 0.1405,
+      "high": 0.1595
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.3245,
+      "low": 0.31,
+      "high": 0.34
+     },
+     {
+      "median": 0.3195,
+      "low": 0.309,
+      "high": 0.341
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.721,
+      "low": 0.7065,
+      "high": 0.733
+     },
+     {
+      "median": 0.706,
+      "low": 0.6885,
+      "high": 0.7485
+     }
+    ],
+    "10000": [
+     {
+      "median": 1.4615,
+      "low": 1.432,
+      "high": 1.501
+     },
+     {
+      "median": 1.4005,
+      "low": 1.3295,
+      "high": 1.426
+     }
+    ],
+    "20000": [
+     {
+      "median": 3.0545,
+      "low": 3.0265,
+      "high": 3.095
+     },
+     {
+      "median": 3.0845,
+      "low": 3.049,
+      "high": 3.136
+     }
+    ],
+    "50000": [
+     {
+      "median": 7.824,
+      "low": 7.673,
+      "high": 7.939
+     },
+     {
+      "median": 7.445,
+      "low": 7.3045,
+      "high": 7.5425
+     }
+    ],
+    "100000": [
+     {
+      "median": 16.202,
+      "low": 15.8705,
+      "high": 16.4835
+     },
+     {
+      "median": 16.264,
+      "low": 16.0975,
+      "high": 16.496
+     }
+    ]
+   },
+   "steps": {
+    "1000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 1000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 1000.0
+     }
+    },
+    "2000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 2000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 2000.0
+     }
+    },
+    "5000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 5000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 5000.0
+     }
+    },
+    "10000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 10000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 10000.0
+     }
+    },
+    "20000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 20000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 20000.0
+     }
+    },
+    "50000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 50000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 50000.0
+     }
+    },
+    "100000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 100000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 100000.0
+     }
+    }
+   },
+   "wrong": [],
+   "gains": [
+    10000,
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "switched": [],
+   "found": true
+  },
+  {
+   "table": "one column, in order",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.042,
+      "most_ms": 0.089,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.062,
+      "most_ms": 0.1575,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.1385,
+      "most_ms": 0.387,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.3275,
+      "most_ms": 0.7895,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.584,
+      "most_ms": 1.6575,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 1.5,
+      "most_ms": 4.183,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 3.101,
+      "most_ms": 8.3855,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.087,
+      "low": 0.076,
+      "high": 0.092
+     },
+     {
+      "median": 0.0925,
+      "low": 0.083,
+      "high": 0.1035
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.1485,
+      "low": 0.1445,
+      "high": 0.159
+     },
+     {
+      "median": 0.1515,
+      "low": 0.1485,
+      "high": 0.158
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.3715,
+      "low": 0.365,
+      "high": 0.3795
+     },
+     {
+      "median": 0.378,
+      "low": 0.3635,
+      "high": 0.3925
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.764,
+      "low": 0.756,
+      "high": 0.782
+     },
+     {
+      "median": 0.794,
+      "low": 0.7815,
+      "high": 0.809
+     }
+    ],
+    "20000": [
+     {
+      "median": 1.611,
+      "low": 1.5825,
+      "high": 1.6225
+     },
+     {
+      "median": 1.5635,
+      "low": 1.542,
+      "high": 1.5875
+     }
+    ],
+    "50000": [
+     {
+      "median": 3.9825,
+      "low": 3.951,
+      "high": 4.0295
+     },
+     {
+      "median": 3.939,
+      "low": 3.874,
+      "high": 3.997
+     }
+    ],
+    "100000": [
+     {
+      "median": 9.5515,
+      "low": 9.5065,
+      "high": 9.711
+     },
+     {
+      "median": 9.524,
+      "low": 9.416,
+      "high": 9.73
+     }
+    ]
+   },
+   "steps": {
+    "1000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 1000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 1000.0
+     }
+    },
+    "2000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 2000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 2000.0
+     }
+    },
+    "5000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 5000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 5000.0
+     }
+    },
+    "10000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 10000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 10000.0
+     }
+    },
+    "20000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 20000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 20000.0
+     }
+    },
+    "50000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 50000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 50000.0
+     }
+    },
+    "100000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 100000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 100000.0
+     }
+    }
+   },
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "switched": [],
+   "found": true
+  },
+  {
+   "table": "one column, fast disk",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.042,
+      "most_ms": 0.089,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.062,
+      "most_ms": 0.1575,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.1385,
+      "most_ms": 0.387,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.3275,
+      "most_ms": 0.7895,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.584,
+      "most_ms": 1.6575,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 1.5,
+      "most_ms": 4.183,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 3.101,
+      "most_ms": 8.3855,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.0465,
+      "low": 0.043,
+      "high": 0.0585
+     },
+     {
+      "median": 0.0485,
+      "low": 0.041,
+      "high": 0.055
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.0815,
+      "low": 0.074,
+      "high": 0.089
+     },
+     {
+      "median": 0.076,
+      "low": 0.071,
+      "high": 0.084
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.201,
+      "low": 0.1875,
+      "high": 0.2125
+     },
+     {
+      "median": 0.1795,
+      "low": 0.167,
+      "high": 0.1895
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.3705,
+      "low": 0.35,
+      "high": 0.3825
+     },
+     {
+      "median": 0.3625,
+      "low": 0.3465,
+      "high": 0.377
+     }
+    ],
+    "20000": [
+     {
+      "median": 0.7615,
+      "low": 0.7295,
+      "high": 0.779
+     },
+     {
+      "median": 0.729,
+      "low": 0.7065,
+      "high": 0.756
+     }
+    ],
+    "50000": [
+     {
+      "median": 1.729,
+      "low": 1.664,
+      "high": 1.838
+     },
+     {
+      "median": 1.7635,
+      "low": 1.656,
+      "high": 1.816
+     }
+    ],
+    "100000": [
+     {
+      "median": 3.6925,
+      "low": 3.6315,
+      "high": 3.7395
+     },
+     {
+      "median": 3.4915,
+      "low": 3.4555,
+      "high": 3.5945
+     }
+    ]
+   },
+   "steps": {
+    "1000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 1000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 1000.0
+     }
+    },
+    "2000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 2000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 2000.0
+     }
+    },
+    "5000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 5000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 5000.0
+     }
+    },
+    "10000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 10000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 10000.0
+     }
+    },
+    "20000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 20000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 20000.0
+     }
+    },
+    "50000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 50000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 50000.0
+     }
+    },
+    "100000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 100000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 100000.0
+     }
+    }
+   },
+   "wrong": [],
+   "gains": [
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "switched": [
+    1000,
+    2000,
+    5000,
+    10000,
+    20000,
+    50000,
+    100000
+   ],
+   "found": true
+  },
+  {
+   "table": "one column, wide rows",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.042,
+      "most_ms": 0.089,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.062,
+      "most_ms": 0.1575,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.1385,
+      "most_ms": 0.387,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.3275,
+      "most_ms": 0.7895,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.584,
+      "most_ms": 1.6575,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 1.5,
+      "most_ms": 4.183,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 3.101,
+      "most_ms": 8.3855,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.042,
+      "low": 0.031,
+      "high": 0.0495
+     },
+     {
+      "median": 0.039,
+      "low": 0.0295,
+      "high": 0.046
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.0665,
+      "low": 0.0555,
+      "high": 0.0725
+     },
+     {
+      "median": 0.0575,
+      "low": 0.0515,
+      "high": 0.0635
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.144,
+      "low": 0.1305,
+      "high": 0.161
+     },
+     {
+      "median": 0.129,
+      "low": 0.118,
+      "high": 0.1435
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.3325,
+      "low": 0.295,
+      "high": 0.3475
+     },
+     {
+      "median": 0.306,
+      "low": 0.2975,
+      "high": 0.3235
+     }
+    ],
+    "20000": [
+     {
+      "median": 0.587,
+      "low": 0.569,
+      "high": 0.615
+     },
+     {
+      "median": 0.602,
+      "low": 0.5615,
+      "high": 0.6505
+     }
+    ],
+    "50000": [
+     {
+      "median": 1.463,
+      "low": 1.4125,
+      "high": 1.5235
+     },
+     {
+      "median": 1.3855,
+      "low": 1.2975,
+      "high": 1.462
+     }
+    ],
+    "100000": [
+     {
+      "median": 2.891,
+      "low": 2.843,
+      "high": 2.9475
+     },
+     {
+      "median": 2.7435,
+      "low": 2.5665,
+      "high": 2.8575
+     }
+    ]
+   },
+   "steps": {
+    "1000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 1000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 1000.0
+     }
+    },
+    "2000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 2000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 2000.0
+     }
+    },
+    "5000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 5000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 5000.0
+     }
+    },
+    "10000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 10000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 10000.0
+     }
+    },
+    "20000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 20000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 20000.0
+     }
+    },
+    "50000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 50000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 50000.0
+     }
+    },
+    "100000": {
+     "original": {
+      "steps": [
+       "Node Type: Unique",
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 100000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Index Only Scan Index Name: example_pkey"
+      ],
+      "rows": 100000.0
+     }
+    }
+   },
+   "wrong": [],
+   "gains": [
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "switched": [
+    1000
+   ],
+   "found": true
+  },
+  {
+   "table": "one column, never cleaned",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.042,
+      "most_ms": 0.089,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.062,
+      "most_ms": 0.1575,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.1385,
+      "most_ms": 0.387,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.3275,
+      "most_ms": 0.7895,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.584,
+      "most_ms": 1.6575,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 1.5,
+      "most_ms": 4.183,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 3.101,
+      "most_ms": 8.3855,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.0745,
+      "low": 0.068,
+      "high": 0.0825
+     },
+     {
+      "median": 0.085,
+      "low": 0.0735,
+      "high": 0.0905
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.1695,
+      "low": 0.163,
+      "high": 0.173
+     },
+     {
+      "median": 0.1615,
+      "low": 0.149,
+      "high": 0.1755
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.3805,
+      "low": 0.3685,
+      "high": 0.409
+     },
+     {
+      "median": 0.4,
+      "low": 0.3915,
+      "high": 0.414
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.805,
+      "low": 0.7915,
+      "high": 0.8265
+     },
+     {
+      "median": 0.806,
+      "low": 0.7755,
+      "high": 0.838
+     }
+    ],
+    "20000": [
+     {
+      "median": 1.737,
+      "low": 1.7045,
+      "high": 1.776
+     },
+     {
+      "median": 1.699,
+      "low": 1.6735,
+      "high": 1.728
+     }
+    ],
+    "50000": [
+     {
+      "median": 4.2125,
+      "low": 4.1605,
+      "high": 4.2365
+     },
+     {
+      "median": 4.315,
+      "low": 4.262,
+      "high": 4.3485
+     }
+    ],
+    "100000": [
+     {
+      "median": 8.642,
+      "low": 8.569,
+      "high": 8.6905
+     },
+     {
+      "median": 8.645,
+      "low": 8.5995,
+      "high": 8.7505
+     }
+    ]
+   },
+   "steps": {
+    "1000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 1000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 1000.0
+     }
+    },
+    "2000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 2000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 2000.0
+     }
+    },
+    "5000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 5000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 5000.0
+     }
+    },
+    "10000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 10000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 10000.0
+     }
+    },
+    "20000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 20000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 20000.0
+     }
+    },
+    "50000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 50000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 50000.0
+     }
+    },
+    "100000": {
+     "original": {
+      "steps": [
+       "Node Type: Aggregate Strategy: Hashed",
+       "Node Type: Seq Scan"
+      ],
+      "rows": 100000.0
+     },
+     "candidate": {
+      "steps": [
+       "Node Type: Seq Scan"
+      ],
+      "rows": 100000.0
+     }
+    }
+   },
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "switched": [],
+   "found": true
+  }
+ ]
+}

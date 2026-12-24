@@ -21,3 +21,20 @@ No command uses these measurements.
 - Two more kinds of tables in the experiment, in which PostgreSQL chooses by itself. It then makes the switch above in the experiment too.
 - The experiment must save 1.25 ms before VeriSQL promises 1 ms.
 - The second test has 24 new tables and new query shapes. It counts only if at least 10 tables remove repeats from a sorted index and at least 5 switch. Their plans were looked at while choosing them, but no times.
+
+## Second run: passed
+2026-12-24, 24 tables, same computer. The tables, rules and scoring are in commit `a79d665`, all numbers in `honesty_results_2.json`.
+
+| | |
+|---|---|
+| Promised sizes that were wrong | **0 of 36** |
+| Tables with a real gain that VeriSQL found | 19 of 23 (at least three quarters are needed) |
+| Tables that remove repeats from a sorted index | 15 (at least 10) |
+| Tables that PostgreSQL reads in another way without `DISTINCT` | 10 (at least 5) |
+| Sizes with an uncertain saving | 8 of 168 |
+
+**It was close once.** The table "eight keys, half returned" saved 1.14 ms at 50,000 rows and 1.16 ms at 100,000, although the experiment never saved less than 2.1 and 4.3 ms there. The slower way of reading used up most of the saving.
+
+**What a pass does not show.** These tables were chosen by hand, on one computer, with the data in memory. No wrong promise in 24 tables does not mean that there never will be one: even for randomly chosen tables, up to about 1 in 8 could still be wrong. So a promise is a measurement on made-up tables, not a guarantee for a real one.
+
+**Missed gains:** four tables with three key columns saved over 1 ms, and VeriSQL promised nothing for them.
