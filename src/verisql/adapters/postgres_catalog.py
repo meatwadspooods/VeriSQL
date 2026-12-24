@@ -1,7 +1,7 @@
 """Reads what PostgreSQL guarantees about a table from its catalog. It never reads the table."""
 
 import json
-from contextlib import closing
+from functools import cached_property
 from typing import Any
 
 import psycopg
@@ -118,18 +118,30 @@ class CatalogError(Exception):
     """The catalog cannot be read or trusted. This is a problem with the setup, not the query."""
 
 
-def read_current_table_facts(name: TableName) -> TableFacts | Unsupported:
-    """Read the facts as they are now. A new connection always starts a new transaction."""
-    with closing(connect()) as connection:
-        return read_table_facts(connection, name)
+class PostgresCatalog:
+    """Reads tables as they are now, always from the same server, even if the settings list several.
+
+    It connects when the first table is needed, so a refused query never needs a server.
+    """
+
+    @cached_property
+    def connection(self) -> Connection[TupleRow]:
+        return connect()
+
+    def read_table(self, name: TableName) -> TableFacts | Unsupported:
+        return read_table_facts(self.connection, name)
+
+    def close(self) -> None:
+        if "connection" in vars(self):
+            self.connection.close()
 
 
 def connect() -> Connection[TupleRow]:
-    """Connect to the server that psql would use."""
+    """Connect to the server that psql would use. Every statement is its own transaction."""
     try:
         settings = find_psql_settings()
         settings.update(connect_timeout=CONNECT_SECONDS, options=SESSION_OPTIONS)
-        return psycopg.connect(make_conninfo("", **settings))
+        return psycopg.connect(make_conninfo("", **settings), autocommit=True)
     except (psycopg.Error, UnicodeError) as error:  # an impossible host name is a UnicodeError
         raise CatalogError(
             "PostgreSQL could not be reached. Check that psql can connect with the same settings."

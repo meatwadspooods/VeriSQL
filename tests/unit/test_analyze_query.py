@@ -76,15 +76,26 @@ def test_change_is_stale_when_the_table_changes_during_the_check(
     assert FakeWorld([HOLDINGS, later]).analyze(SAFE_QUERY) is NotProven.STALE
 
 
-def test_suggestion_that_cannot_be_read_back_is_rejected() -> None:
+@pytest.mark.parametrize("changed", [Repeats.REMOVE, Repeats.KEEP])
+def test_sql_that_does_not_mean_the_same_query_is_rejected(changed: Repeats) -> None:
+    """If VeriSQL wrote one query wrongly, the proof would be about another one than people see."""
     world = FakeWorld([HOLDINGS])
+    texts: list[str] = []
 
-    def read_only_distinct(text: str) -> Query | Unsupported:
-        return read_query(text) if "DISTINCT" in text else Unsupported(Reason.TEXT_TOO_LONG, 1)
+    def read_wrongly(text: str) -> Query | Unsupported:
+        query = read_query(text)
+        assert isinstance(query, Query)
+        texts.append(text)
+        is_written_by_verisql = len(texts) > 1
+        return (
+            replace(query, filter=None)
+            if is_written_by_verisql and query.repeats is changed
+            else query
+        )
 
-    analysis = AnalyzeQuery(read_only_distinct, world.read_table, world.check_change)
+    analysis = AnalyzeQuery(read_wrongly, world.read_table, world.check_change)
 
-    assert analysis.analyze(SAFE_QUERY) is NotProven.REJECTED
+    assert analysis.analyze(f"{SAFE_QUERY} WHERE units = 5") is NotProven.REJECTED
     assert world.steps == [HOLDINGS.name]
 
 

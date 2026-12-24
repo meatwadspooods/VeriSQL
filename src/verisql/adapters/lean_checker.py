@@ -17,6 +17,8 @@ from verisql.domain.rewrite import CheckedPair, NotProven
 
 LEAN_PROJECT = Path(__file__).parents[3] / "lean"  # VeriSQL runs from a copy of its repository
 PROGRAM = "verisql-check"
+# Not the rest, which can hold passwords or choose another version of Lean.
+NEEDED_BY_LAKE = ("PATH", "HOME", "ELAN_HOME")
 
 # What the program prints, with its exit status. Lean exits with 1 when it crashes.
 ACCEPTED = (0, b"accepted\n")
@@ -48,8 +50,9 @@ class LeanChecker:
             lake = subprocess.Popen(
                 ["lake", "build", "--no-build", PROGRAM],
                 cwd=self.project,
+                env={name: os.environ[name] for name in NEEDED_BY_LAKE if name in os.environ},
                 stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE,
+                stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 process_group=0,
             )
@@ -64,7 +67,7 @@ class LeanChecker:
         try:
             checker = subprocess.Popen(
                 [self.project / ".lake" / "build" / "bin" / PROGRAM],
-                env={},  # it needs nothing from the user's environment, which can hold passwords
+                env={},
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
@@ -89,7 +92,7 @@ def write_certificate(original: BoundQuery, candidate: BoundQuery) -> str:
 
 
 def finish(process: subprocess.Popen[bytes], sent: bytes, seconds: float) -> tuple[int, bytes]:
-    """Return the exit status and output. Never leave the process or its children running."""
+    """Return the exit status and output. If it does not end by itself, stop all that it started."""
     with process:
         try:
             output, _ = process.communicate(sent, timeout=seconds)

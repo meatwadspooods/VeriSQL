@@ -4,13 +4,13 @@ import argparse
 import signal
 import sys
 from collections.abc import Iterator, Sequence
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from pathlib import Path
 from types import FrameType
 from typing import NoReturn
 
 from verisql.adapters.lean_checker import CheckerError, LeanChecker
-from verisql.adapters.postgres_catalog import CatalogError, read_current_table_facts
+from verisql.adapters.postgres_catalog import CatalogError, PostgresCatalog
 from verisql.adapters.sql_reader import read_query
 from verisql.application.analyze_query import Analysis, AnalyzeQuery
 from verisql.cli.report import describe
@@ -36,10 +36,10 @@ class PrivateArgumentParser(argparse.ArgumentParser):
 
 def main(arguments: Sequence[str] | None = None) -> int:
     options = parse_options(arguments)
-    query = AnalyzeQuery(read_query, read_current_table_facts, LeanChecker().check)
     try:
-        with stopping_cleanly():
-            analysis = query.analyze(read_query_file(options.query_file))
+        with predictable_signals(), closing(PostgresCatalog()) as catalog:
+            analyze_query = AnalyzeQuery(read_query, catalog.read_table, LeanChecker().check)
+            analysis = analyze_query.analyze(read_query_file(options.query_file))
     except (QueryFileError, CatalogError, CheckerError) as error:
         # The cause is left out, because it can hold names, SQL or connection details.
         print(f"verisql: {error}", file=sys.stderr)
@@ -54,9 +54,14 @@ def exit_status(analysis: Analysis) -> int:
 
 
 @contextmanager
-def stopping_cleanly() -> Iterator[None]:
-    """End through an exception when stopped, so that connections and the checker are closed."""
+def predictable_signals() -> Iterator[None]:
+    """End through an exception when stopped, so that the connection and the checker are closed.
+
+    Whoever started VeriSQL may have chosen to ignore SIGCHLD. The exit status of the checker would
+    then be lost, and Python would report a success.
+    """
     handlers = {number: signal.signal(number, exit_on_signal) for number in STOP_SIGNALS}
+    handlers[signal.SIGCHLD] = signal.signal(signal.SIGCHLD, signal.SIG_DFL)
     try:
         yield
     finally:

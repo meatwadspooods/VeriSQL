@@ -91,10 +91,10 @@ Next: run the analysis again. If this happens again, please report it.
     NotProven.REJECTED: """\
 Rejected
 
-Keep your original query. The Lean checker refused the change that VeriSQL suggested.
+Keep your original query. VeriSQL's suggestion did not pass the checks.
 
 Supported: yes
-Proven:    nothing, because the change was refused
+Proven:    nothing, because a check failed
 Faster:    not measured
 
 Next: please report this. It is a mistake in VeriSQL, not in your query.

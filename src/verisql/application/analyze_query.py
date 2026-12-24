@@ -43,7 +43,7 @@ class AnalyzeQuery:
     def verify(self, change: Candidate, table: TableFacts) -> CheckedPair | NotProven:
         original = self.read_again(change.original, table)
         candidate = self.read_again(change.suggested, table)
-        if isinstance(original, Unsupported) or isinstance(candidate, Unsupported):
+        if original is None or candidate is None:
             return NotProven.REJECTED
         result = self.check_change(original, candidate)
         # The proof is about the table as it was read, and it may have changed since.
@@ -51,10 +51,11 @@ class AnalyzeQuery:
             return NotProven.STALE
         return result
 
-    def read_again(self, query: Query, table: TableFacts) -> BoundQuery | Unsupported:
-        """Start from the SQL that people will see, so the check also covers how it is written."""
-        read = self.read_query(query.to_sql())
-        return read if isinstance(read, Unsupported) else bind_query(read, table)
+    def read_again(self, query: Query, table: TableFacts) -> BoundQuery | None:
+        """Make sure that the SQL people will see means this query. Otherwise return nothing."""
+        bound = bind_query(query, table)
+        is_same = self.read_query(query.to_sql()) == query
+        return bound if is_same and isinstance(bound, BoundQuery) else None
 
 
 def apply_rule(query: Query, table: TableFacts) -> Proposal | Unsupported:

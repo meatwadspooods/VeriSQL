@@ -8,7 +8,7 @@ bootstrap:
 	$(PYTHON) -m pip install --no-deps --editable .
 
 build:
-	cd lean && lake build
+	cd ./lean && lake build
 
 check: lint test
 

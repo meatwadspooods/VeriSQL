@@ -58,6 +58,6 @@ class CheckedPair:
 class NotProven(Enum):
     """Why a candidate did not become a checked pair."""
 
-    REJECTED = auto()  # the checker refused it, so VeriSQL made a mistake
+    REJECTED = auto()  # it failed a check, so VeriSQL made a mistake
     INCONCLUSIVE = auto()  # the checker gave no clear answer
     STALE = auto()  # the table changed during the check

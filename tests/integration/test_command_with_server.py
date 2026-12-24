@@ -5,7 +5,9 @@ import signal
 import subprocess
 import sys
 import time
+from contextlib import closing
 from pathlib import Path
+from shlex import quote
 
 import pytest
 from psycopg import Connection
@@ -13,10 +15,12 @@ from psycopg.rows import TupleRow
 from sample_reports import sample_report
 
 from verisql.adapters.lean_checker import LeanChecker
-from verisql.adapters.postgres_catalog import connect, read_current_table_facts
+from verisql.adapters.postgres_catalog import PostgresCatalog, connect
 from verisql.adapters.sql_reader import read_query
 from verisql.application.analyze_query import AnalyzeQuery
+from verisql.cli.main import main
 from verisql.domain.binding import BoundQuery
+from verisql.domain.query import TableName
 from verisql.domain.rewrite import CheckedPair, NotProven
 
 VERISQL = Path(sys.executable).with_name("verisql")
@@ -92,9 +96,39 @@ def test_q05_change_is_stale_when_the_key_is_dropped_during_the_check(
         provisioner.execute("ALTER TABLE demo.holdings DROP CONSTRAINT holdings_pkey")
         return answer
 
-    analysis = AnalyzeQuery(read_query, read_current_table_facts, drop_key_after_check)
+    with closing(PostgresCatalog()) as catalog:
+        analysis = AnalyzeQuery(read_query, catalog.read_table, drop_key_after_check)
 
-    assert analysis.analyze(SAFE_QUERY) is NotProven.STALE
+        assert analysis.analyze(SAFE_QUERY) is NotProven.STALE
+
+
+@pytest.mark.usefixtures("server_settings")
+def test_reads_the_table_again_on_the_same_server(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Another server, such as a copy that lags behind, could still show the old table."""
+    with closing(PostgresCatalog()) as catalog:
+        first = catalog.read_table(TableName("demo", "holdings"))
+        monkeypatch.setenv("PGPORT", "1")
+
+        assert catalog.read_table(TableName("demo", "holdings")) == first
+
+
+@pytest.mark.usefixtures("server_settings")
+def test_failed_check_is_noticed_even_if_ended_programs_are_ignored(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """On Linux, VeriSQL can be started this way. A failure would then look like a success."""
+    lake = tmp_path / "lake"
+    lake.write_text("#!/bin/sh\nexit 3\n")
+    lake.chmod(0o700)
+    monkeypatch.setenv("PATH", str(tmp_path))
+    query = tmp_path / "query.sql"
+    query.write_text(SAFE_QUERY)
+
+    before = signal.signal(signal.SIGCHLD, signal.SIG_IGN)
+    try:
+        assert main(["analyze", str(query)]) == 1
+    finally:
+        signal.signal(signal.SIGCHLD, before)
 
 
 @pytest.mark.usefixtures("server_settings")
@@ -118,11 +152,8 @@ def test_stopping_the_command_also_stops_the_check(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stop: signal.Signals
 ) -> None:
     lake = tmp_path / "lake"  # stands in for a check that never ends
-    lake.write_text(f"""#!/bin/sh
-        echo $$ > {tmp_path}/new
-        /bin/mv {tmp_path}/new {tmp_path}/started
-        exec /bin/sleep 60
-    """)
+    started, new = quote(str(tmp_path / "started")), quote(str(tmp_path / "new"))
+    lake.write_text(f"#!/bin/sh\necho $$ > {new}\n/bin/mv {new} {started}\nexec /bin/sleep 60\n")
     lake.chmod(0o700)
     monkeypatch.setenv("PATH", str(tmp_path))
     (tmp_path / "query.sql").write_text(SAFE_QUERY)

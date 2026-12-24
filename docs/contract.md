@@ -94,7 +94,7 @@ VeriSQL works only with PostgreSQL 19.0, because the evidence covers no other ve
 
 VeriSQL reads the table's details at the start of a new transaction. PostgreSQL finds the tables and columns of a query by their newest names, even in an older transaction, so older details could describe the wrong column.
 
-It reads them again after the check, in another new transaction, and compares everything. A table that changed and then changed back in between is not noticed, and neither is a change after the second reading.
+It reads them again after the check, in another new transaction on the same server, and compares everything. A table that changed and then changed back in between is not noticed, and neither is a change after the second reading.
 
 **Nobody else may change the test database while VeriSQL works.** A snapshot does not freeze everything. PostgreSQL shows a new child table even to a transaction that started earlier. VeriSQL reads the table's details again afterwards, in another new transaction, and reports `Stale` if they differ, but that is only an extra check. It cannot notice a change that was undone in between.
 

@@ -2,6 +2,7 @@
 
 import ast
 import os
+import shlex
 import time
 from pathlib import Path
 
@@ -18,7 +19,7 @@ CHECKER = ".lake/build/bin/verisql-check"
 UP_TO_DATE = "exit 0"
 STARTS_A_CHILD_AND_HANGS = """
 /bin/sleep 60 &
-echo $! > {folder}/child
+echo $! > {child}
 printf 'accepted\\n'
 wait
 """
@@ -40,6 +41,10 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("PATH", str(tmp_path))
     write_script(tmp_path / "lake", UP_TO_DATE)
     return tmp_path
+
+
+def quoted(path: Path) -> str:
+    return shlex.quote(str(path))
 
 
 def write_script(path: Path, body: str) -> None:
@@ -80,7 +85,9 @@ def test_checker_that_cannot_start_is_inconclusive(project: Path) -> None:
 
 
 def test_q07_time_limit_stops_the_checker_and_what_it_started(project: Path) -> None:
-    write_script(project / CHECKER, STARTS_A_CHILD_AND_HANGS.format(folder=project))
+    write_script(
+        project / CHECKER, STARTS_A_CHILD_AND_HANGS.format(child=quoted(project / "child"))
+    )
 
     result = LeanChecker(project, time_limit=1).check(ORIGINAL, CANDIDATE)
 
@@ -98,16 +105,24 @@ def has_ended(process: int) -> bool:
     return False
 
 
-def test_checker_sees_only_the_certificate(project: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_no_program_sees_the_password_or_another_toolchain(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("PGPASSWORD", "secret")
+    monkeypatch.setenv("ELAN_TOOLCHAIN", "another")
+    write_script(project / "lake", f"/usr/bin/env > {quoted(project / 'lake-environment')}")
     write_script(
         project / CHECKER,
-        f"/usr/bin/env > {project}/environment; /bin/cat > {project}/input; echo accepted",
+        f"/usr/bin/env > {quoted(project / 'environment')}\n"
+        f"/bin/cat > {quoted(project / 'input')}\necho accepted",
     )
 
     LeanChecker(project).check(ORIGINAL, CANDIDATE)
 
-    assert "PGPASSWORD" not in (project / "environment").read_text()
+    for name in ("environment", "lake-environment"):
+        environment = (project / name).read_text()
+        assert "PGPASSWORD" not in environment
+        assert "ELAN_TOOLCHAIN" not in environment
     assert (project / "input").read_text() == write_certificate(ORIGINAL, CANDIDATE)
 
 
@@ -122,7 +137,7 @@ def test_checker_sees_only_the_certificate(project: Path, monkeypatch: pytest.Mo
 def test_program_that_may_not_match_its_source_is_never_asked(
     project: Path, lake: str | None
 ) -> None:
-    write_script(project / CHECKER, f"echo > {project}/asked; echo accepted")
+    write_script(project / CHECKER, f"echo > {quoted(project / 'asked')}; echo accepted")
     (project / "lake").unlink()
     if lake is not None:
         write_script(project / "lake", lake)
@@ -158,10 +173,16 @@ def test_certificate_is_the_text_from_the_lean_examples() -> None:
 
 def test_only_the_checker_adapter_creates_a_checked_pair() -> None:
     creators = {
-        path.name
+        str(path.relative_to(SOURCE))
         for path in SOURCE.rglob("*.py")
         for node in ast.walk(ast.parse(path.read_text()))
-        if isinstance(node, ast.Call) and "CheckedPair" in ast.unparse(node.func)
+        if creates_or_renames_a_checked_pair(node)
     }
 
-    assert creators == {"lean_checker.py"}
+    assert creators == {"verisql/adapters/lean_checker.py"}
+
+
+def creates_or_renames_a_checked_pair(node: ast.AST) -> bool:
+    if isinstance(node, ast.alias):
+        return node.name == "CheckedPair" and node.asname is not None
+    return isinstance(node, ast.Call) and "CheckedPair" in ast.unparse(node.func)
