@@ -60,9 +60,9 @@ flowchart TD
 |Proof unavailable|Inconclusive|Inspect the failed check or replay the certificate.|
 |Proven, timing not measured|Proven the same, speed not measured|Decide, or save the evidence and replay it later.|
 |Saved evidence no longer matches|Stale or Rejected|Run the analysis again.|
-|Evidence conflicts|Quarantined|Block the rule version and preserve a minimal fixture.|
-|Verified, flat timing|Equivalent in model, no measured gain|Keep the original and retain the evidence.|
-|All gates pass|Candidate ready for review|Check assumptions and rerun on the target workload.|
+|Answers differ in a test table|The answers differ|Keep the original, report it and preserve a minimal fixture.|
+|Verified, flat timing|No measured gain|Keep the original and retain the evidence.|
+|Verified, faster in every test table|Saves time in the test tables|Compare with the number of rows the query returns, and decide.|
 
 > Design rule   Show status in text as well as color. Keep the proof scope and timing scope visible beside the diff, including negative results.
 
@@ -334,8 +334,8 @@ Pin the Lean toolchain and library revisions. Build from a clean checkout. Inspe
 |Candidate differs from derived term|Reject the certificate. Save a minimal reproduction.|Rejected|
 |Timeout, crash or malformed checker response|Stop. Never fall back to sampled equivalence.|Inconclusive|
 |Schema changed during review|Discard approval and rebind both queries.|Stale|
-|PostgreSQL comparison disagrees|Block that rule version. Check the binder, model and fixture.|Quarantined|
-|Benchmark noisy or slower|Preserve the checked proof and suppress a speed recommendation.|No demonstrated gain|
+|PostgreSQL comparison disagrees|Block that rule version. Check the binder, model and fixture.|The answers differ|
+|Benchmark noisy or slower|Preserve the checked proof and promise no saving.|No measured gain, or Speed unclear|
 
 ### Replay inventory
 
@@ -351,13 +351,15 @@ evidence.certificate  exact text that the Lean checker accepted
 evidence.checker    fingerprint of the checker's source, settings and toolchain
 ```
 
-The file holds no verdict, because replay asks the checker again. Timing evidence joins it when VeriSQL measures speed.
+The file holds no verdict, because replay asks the checker again. Measured times are in a file of their own, which names this one by its fingerprint.
 
 > Incident rule   A discrepant fixture becomes a permanent regression. Invalidate affected recommendations, notify pilot owners and require independent review before restoring the rule.
 
 ## 11. Benchmark the query PostgreSQL runs
 
 **A proof of equivalence says nothing about speed. Compare the candidate against the original with the normal PostgreSQL planner enabled.**
+
+> Built differently   `verisql measure` finds from how many returned rows a proven change saves time, on made-up tables of several kinds. It asks for 1.25 ms in every kind and session instead of 10%, because only the user knows how long the whole query takes. The contract has the exact rules, and `benchmarks/README.md` tests them on unseen tables. The protocol and policy below are the original proposal.
 
 ### Experiment protocol
 
@@ -581,6 +583,8 @@ make test
 make check
 verisql analyze query.sql --save evidence.json
 verisql replay evidence.json --check-table
+verisql measure evidence.json --save speed.json
+verisql replay evidence.json --speed speed.json
 ```
 
 ### Continuous integration

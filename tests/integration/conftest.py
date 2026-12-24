@@ -1,6 +1,7 @@
 """Connects integration tests to the server started by tests/disposable_server.py."""
 
 import os
+import signal
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -9,6 +10,14 @@ import pytest
 from psycopg.rows import TupleRow
 
 HOLDINGS_SCHEMA = Path(__file__).parents[2] / "fixtures" / "holdings.sql"
+
+
+@pytest.fixture(autouse=True)
+def heeded_interrupts() -> Iterator[None]:
+    """A shell lets its background jobs ignore SIGINT, and programs started by the tests too."""
+    before = signal.signal(signal.SIGINT, signal.default_int_handler)
+    yield
+    signal.signal(signal.SIGINT, before)
 
 
 @pytest.fixture

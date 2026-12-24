@@ -7,13 +7,12 @@ is inconclusive. The checker and its proof are in lean/VeriSQL/Certificate.lean.
 import hashlib
 import json
 import os
-import signal
 import subprocess
 from collections.abc import Iterator
-from contextlib import suppress
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from verisql.adapters.programs import finish
 from verisql.domain.binding import BoundQuery
 from verisql.domain.rewrite import CheckedPair, NotProven
 
@@ -114,20 +113,3 @@ def write_certificate(original: BoundQuery, candidate: BoundQuery) -> str:
         sort_keys=True,
         separators=(",", ":"),
     )
-
-
-def finish(process: subprocess.Popen[bytes], sent: bytes, seconds: float) -> tuple[int, bytes]:
-    """Return the exit status and output. If it does not end by itself, stop all that it started."""
-    with process:
-        try:
-            output, _ = process.communicate(sent, timeout=seconds)
-        except BaseException:  # also when the user stops VeriSQL
-            stop_group(process)
-            raise
-    return process.returncode, output
-
-
-def stop_group(process: subprocess.Popen[bytes]) -> None:
-    # The process leads its own group. macOS answers "not permitted" if all of it just ended.
-    with suppress(ProcessLookupError, PermissionError):
-        os.killpg(process.pid, signal.SIGKILL)

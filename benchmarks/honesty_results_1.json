@@ -1,0 +1,3918 @@
+{
+ "outcome": "failed",
+ "tables": [
+  {
+   "table": "3 million rows, in order",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.03899999999999999,
+      "most_ms": 0.09899999999999998,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.07100000000000001,
+      "most_ms": 0.1875,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.1835,
+      "most_ms": 0.5999999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.3645,
+      "most_ms": 1.0015,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.771,
+      "most_ms": 2.2115,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 1.9265000000000003,
+      "most_ms": 5.930000000000001,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 3.7235000000000005,
+      "most_ms": 14.623499999999998,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.0995,
+      "low": 0.08800000000000002,
+      "high": 0.1075
+     },
+     {
+      "median": 0.10800000000000001,
+      "low": 0.09949999999999999,
+      "high": 0.11399999999999999
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.181,
+      "low": 0.1705,
+      "high": 0.192
+     },
+     {
+      "median": 0.1865,
+      "low": 0.172,
+      "high": 0.1955
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.4669999999999999,
+      "low": 0.45299999999999996,
+      "high": 0.47100000000000003
+     },
+     {
+      "median": 0.48599999999999993,
+      "low": 0.47350000000000003,
+      "high": 0.5055000000000001
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.9289999999999999,
+      "low": 0.8905000000000001,
+      "high": 0.9705
+     },
+     {
+      "median": 0.9175000000000001,
+      "low": 0.9015,
+      "high": 0.9529999999999998
+     }
+    ],
+    "20000": [
+     {
+      "median": 2.1905,
+      "low": 2.1079999999999997,
+      "high": 2.3019999999999996
+     },
+     {
+      "median": 2.13,
+      "low": 1.9485000000000001,
+      "high": 2.2990000000000004
+     }
+    ],
+    "50000": [
+     {
+      "median": 6.1605,
+      "low": 5.7965,
+      "high": 6.5255
+     },
+     {
+      "median": 6.2775,
+      "low": 6.1255,
+      "high": 6.552499999999999
+     }
+    ],
+    "100000": [
+     {
+      "median": 12.946,
+      "low": 12.449000000000002,
+      "high": 13.259
+     },
+     {
+      "median": 12.121500000000001,
+      "low": 11.884500000000001,
+      "high": 12.535499999999999
+     }
+    ]
+   },
+   "steps": [
+    "Node Type: Aggregate Strategy: Hashed",
+    "Node Type: Bitmap Heap Scan",
+    "Node Type: Bitmap Index Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+   ],
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "found": true
+  },
+  {
+   "table": "3 million rows, shuffled",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.03899999999999999,
+      "most_ms": 0.09899999999999998,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.07100000000000001,
+      "most_ms": 0.1875,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.1835,
+      "most_ms": 0.5999999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.3645,
+      "most_ms": 1.0015,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.771,
+      "most_ms": 2.2115,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 1.9265000000000003,
+      "most_ms": 5.930000000000001,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 3.7235000000000005,
+      "most_ms": 14.623499999999998,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.14600000000000002,
+      "low": 0.09499999999999997,
+      "high": 0.2085
+     },
+     {
+      "median": 0.11000000000000001,
+      "low": 0.08500000000000002,
+      "high": 0.14350000000000004
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.20999999999999996,
+      "low": 0.07550000000000007,
+      "high": 0.5715
+     },
+     {
+      "median": 0.19450000000000006,
+      "low": 0.09899999999999992,
+      "high": 0.3445
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.4125000000000001,
+      "low": 0.33499999999999996,
+      "high": 0.44100000000000006
+     },
+     {
+      "median": 0.43099999999999994,
+      "low": 0.3590000000000001,
+      "high": 0.47750000000000015
+     }
+    ],
+    "10000": [
+     {
+      "median": 1.0665,
+      "low": 0.5009999999999999,
+      "high": 1.6470000000000002
+     },
+     {
+      "median": 1.2374999999999998,
+      "low": 0.6344999999999996,
+      "high": 1.5110000000000001
+     }
+    ],
+    "20000": [
+     {
+      "median": 2.5614999999999997,
+      "low": 2.101,
+      "high": 2.7200000000000006
+     },
+     {
+      "median": 2.2670000000000003,
+      "low": 1.9189999999999996,
+      "high": 3.2269999999999994
+     }
+    ],
+    "50000": [
+     {
+      "median": 6.876000000000001,
+      "low": 6.4115,
+      "high": 7.542
+     },
+     {
+      "median": 6.663500000000001,
+      "low": 6.024999999999999,
+      "high": 7.33
+     }
+    ],
+    "100000": [
+     {
+      "median": 15.631000000000002,
+      "low": 15.133999999999997,
+      "high": 16.1155
+     },
+     {
+      "median": 14.75,
+      "low": 13.898,
+      "high": 15.236000000000002
+     }
+    ]
+   },
+   "steps": [
+    "Node Type: Aggregate Strategy: Hashed",
+    "Node Type: Bitmap Heap Scan",
+    "Node Type: Bitmap Index Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+   ],
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [
+    10000
+   ],
+   "found": true
+  },
+  {
+   "table": "one account owns all",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.03899999999999999,
+      "most_ms": 0.09899999999999998,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.07100000000000001,
+      "most_ms": 0.1875,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.1835,
+      "most_ms": 0.5999999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.3645,
+      "most_ms": 1.0015,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.771,
+      "most_ms": 2.2115,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 1.9265000000000003,
+      "most_ms": 5.930000000000001,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 3.7235000000000005,
+      "most_ms": 14.623499999999998,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.095,
+      "low": 0.086,
+      "high": 0.1015
+     },
+     {
+      "median": 0.0945,
+      "low": 0.08149999999999999,
+      "high": 0.1015
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.1855,
+      "low": 0.1785,
+      "high": 0.1985
+     },
+     {
+      "median": 0.185,
+      "low": 0.1745,
+      "high": 0.1935
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.46349999999999997,
+      "low": 0.44999999999999996,
+      "high": 0.4764999999999999
+     },
+     {
+      "median": 0.46799999999999997,
+      "low": 0.44550000000000006,
+      "high": 0.4989999999999999
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.927,
+      "low": 0.8740000000000001,
+      "high": 0.9924999999999999
+     },
+     {
+      "median": 0.905,
+      "low": 0.8325,
+      "high": 0.9570000000000001
+     }
+    ],
+    "20000": [
+     {
+      "median": 2.019,
+      "low": 1.9545,
+      "high": 2.085
+     },
+     {
+      "median": 2.0905,
+      "low": 1.9795000000000003,
+      "high": 2.2055
+     }
+    ],
+    "50000": [
+     {
+      "median": 5.247999999999999,
+      "low": 5.106,
+      "high": 5.314500000000001
+     },
+     {
+      "median": 5.3065,
+      "low": 5.208500000000001,
+      "high": 5.413500000000001
+     }
+    ],
+    "100000": [
+     {
+      "median": 10.7705,
+      "low": 10.5135,
+      "high": 10.957
+     },
+     {
+      "median": 10.7605,
+      "low": 10.684500000000002,
+      "high": 11.014
+     }
+    ]
+   },
+   "steps": [
+    "Node Type: Aggregate Strategy: Hashed",
+    "Node Type: Seq Scan Filter: (c1 = 0)"
+   ],
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "found": true
+  },
+  {
+   "table": "large random numbers",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.03899999999999999,
+      "most_ms": 0.09899999999999998,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.07100000000000001,
+      "most_ms": 0.1875,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.1835,
+      "most_ms": 0.5999999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.3645,
+      "most_ms": 1.0015,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.771,
+      "most_ms": 2.2115,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 1.9265000000000003,
+      "most_ms": 5.930000000000001,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 3.7235000000000005,
+      "most_ms": 14.623499999999998,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.08699999999999997,
+      "low": 0.079,
+      "high": 0.0925
+     },
+     {
+      "median": 0.0925,
+      "low": 0.07650000000000001,
+      "high": 0.0985
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.182,
+      "low": 0.1715,
+      "high": 0.2005
+     },
+     {
+      "median": 0.19,
+      "low": 0.1765,
+      "high": 0.1955
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.47300000000000003,
+      "low": 0.4625,
+      "high": 0.493
+     },
+     {
+      "median": 0.46399999999999997,
+      "low": 0.4425,
+      "high": 0.501
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.9039999999999998,
+      "low": 0.8589999999999999,
+      "high": 0.9469999999999998
+     },
+     {
+      "median": 0.9555000000000001,
+      "low": 0.928,
+      "high": 0.9974999999999999
+     }
+    ],
+    "20000": [
+     {
+      "median": 1.9609999999999999,
+      "low": 1.8080000000000003,
+      "high": 2.04
+     },
+     {
+      "median": 2.0629999999999997,
+      "low": 1.9960000000000002,
+      "high": 2.1404999999999994
+     }
+    ],
+    "50000": [
+     {
+      "median": 5.216,
+      "low": 5.106,
+      "high": 5.432500000000001
+     },
+     {
+      "median": 5.385,
+      "low": 5.1745,
+      "high": 5.6305
+     }
+    ],
+    "100000": [
+     {
+      "median": 11.899999999999999,
+      "low": 11.605,
+      "high": 11.934
+     },
+     {
+      "median": 11.754999999999999,
+      "low": 11.619000000000002,
+      "high": 12.101
+     }
+    ]
+   },
+   "steps": [
+    "Node Type: Aggregate Strategy: Hashed",
+    "Node Type: Bitmap Heap Scan",
+    "Node Type: Bitmap Index Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+   ],
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "found": true
+  },
+  {
+   "table": "every row changed 3 times",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.03899999999999999,
+      "most_ms": 0.09899999999999998,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.07100000000000001,
+      "most_ms": 0.1875,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.1835,
+      "most_ms": 0.5999999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.3645,
+      "most_ms": 1.0015,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.771,
+      "most_ms": 2.2115,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 1.9265000000000003,
+      "most_ms": 5.930000000000001,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 3.7235000000000005,
+      "most_ms": 14.623499999999998,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.10449999999999998,
+      "low": 0.099,
+      "high": 0.114
+     },
+     {
+      "median": 0.098,
+      "low": 0.09399999999999999,
+      "high": 0.10649999999999998
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.195,
+      "low": 0.1835,
+      "high": 0.203
+     },
+     {
+      "median": 0.18600000000000003,
+      "low": 0.1785,
+      "high": 0.202
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.45699999999999996,
+      "low": 0.4285,
+      "high": 0.48850000000000005
+     },
+     {
+      "median": 0.5295000000000001,
+      "low": 0.5010000000000001,
+      "high": 0.583
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.922,
+      "low": 0.8630000000000001,
+      "high": 1.035
+     },
+     {
+      "median": 1.037,
+      "low": 0.9554999999999999,
+      "high": 1.0885000000000002
+     }
+    ],
+    "20000": [
+     {
+      "median": 2.186,
+      "low": 2.0215,
+      "high": 2.253
+     },
+     {
+      "median": 2.152,
+      "low": 2.026,
+      "high": 2.2439999999999998
+     }
+    ],
+    "50000": [
+     {
+      "median": 5.7155000000000005,
+      "low": 5.5075,
+      "high": 5.8605
+     },
+     {
+      "median": 5.6530000000000005,
+      "low": 5.5495,
+      "high": 6.01
+     }
+    ],
+    "100000": [
+     {
+      "median": 12.035,
+      "low": 11.604500000000002,
+      "high": 12.34
+     },
+     {
+      "median": 12.903500000000001,
+      "low": 12.298,
+      "high": 13.575
+     }
+    ]
+   },
+   "steps": [
+    "Node Type: Aggregate Strategy: Hashed",
+    "Node Type: Bitmap Heap Scan",
+    "Node Type: Bitmap Index Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+   ],
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [
+    10000
+   ],
+   "found": true
+  },
+  {
+   "table": "three more indexes",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.03899999999999999,
+      "most_ms": 0.09899999999999998,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.07100000000000001,
+      "most_ms": 0.1875,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.1835,
+      "most_ms": 0.5999999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.3645,
+      "most_ms": 1.0015,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.771,
+      "most_ms": 2.2115,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 1.9265000000000003,
+      "most_ms": 5.930000000000001,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 3.7235000000000005,
+      "most_ms": 14.623499999999998,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.09500000000000001,
+      "low": 0.08850000000000002,
+      "high": 0.10300000000000001
+     },
+     {
+      "median": 0.10200000000000001,
+      "low": 0.09649999999999999,
+      "high": 0.11449999999999998
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.1915,
+      "low": 0.1845,
+      "high": 0.199
+     },
+     {
+      "median": 0.18500000000000003,
+      "low": 0.177,
+      "high": 0.1995
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.5640000000000001,
+      "low": 0.5254999999999999,
+      "high": 0.6365
+     },
+     {
+      "median": 0.54,
+      "low": 0.5189999999999999,
+      "high": 0.5585
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.9585000000000001,
+      "low": 0.9025000000000001,
+      "high": 1.0085
+     },
+     {
+      "median": 0.9705,
+      "low": 0.9155,
+      "high": 1.0290000000000004
+     }
+    ],
+    "20000": [
+     {
+      "median": 2.135,
+      "low": 2.093,
+      "high": 2.239
+     },
+     {
+      "median": 2.0734999999999997,
+      "low": 1.9729999999999996,
+      "high": 2.1339999999999995
+     }
+    ],
+    "50000": [
+     {
+      "median": 6.099,
+      "low": 6.026999999999999,
+      "high": 6.266
+     },
+     {
+      "median": 5.96,
+      "low": 5.559500000000001,
+      "high": 6.182
+     }
+    ],
+    "100000": [
+     {
+      "median": 11.259500000000001,
+      "low": 11.000499999999999,
+      "high": 11.402000000000001
+     },
+     {
+      "median": 12.969000000000001,
+      "low": 12.48,
+      "high": 13.8415
+     }
+    ]
+   },
+   "steps": [
+    "Node Type: Aggregate Strategy: Hashed",
+    "Node Type: Bitmap Heap Scan",
+    "Node Type: Bitmap Index Scan Index Name: example_c1_idx Index Cond: (c1 = 0)"
+   ],
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [
+    10000
+   ],
+   "found": true
+  },
+  {
+   "table": "very wide rows",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.03899999999999999,
+      "most_ms": 0.09899999999999998,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.07100000000000001,
+      "most_ms": 0.1875,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.1835,
+      "most_ms": 0.5999999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.3645,
+      "most_ms": 1.0015,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.771,
+      "most_ms": 2.2115,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 1.9265000000000003,
+      "most_ms": 5.930000000000001,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 3.7235000000000005,
+      "most_ms": 14.623499999999998,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.09749999999999998,
+      "low": 0.08949999999999997,
+      "high": 0.10699999999999998
+     },
+     {
+      "median": 0.0915,
+      "low": 0.083,
+      "high": 0.099
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.1865,
+      "low": 0.17500000000000002,
+      "high": 0.2095
+     },
+     {
+      "median": 0.17999999999999997,
+      "low": 0.16399999999999998,
+      "high": 0.20849999999999996
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.46150000000000013,
+      "low": 0.4155,
+      "high": 0.51
+     },
+     {
+      "median": 0.49550000000000005,
+      "low": 0.471,
+      "high": 0.5445000000000001
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.6134999999999999,
+      "low": 0.4914999999999998,
+      "high": 0.867
+     },
+     {
+      "median": 1.1275000000000002,
+      "low": 0.6755,
+      "high": 1.419
+     }
+    ],
+    "20000": [
+     {
+      "median": 2.2454999999999994,
+      "low": 2.045,
+      "high": 2.4219999999999993
+     },
+     {
+      "median": 1.6254999999999997,
+      "low": 1.2205000000000004,
+      "high": 2.038499999999999
+     }
+    ],
+    "50000": [
+     {
+      "median": 6.531000000000001,
+      "low": 6.012500000000001,
+      "high": 7.498499999999998
+     },
+     {
+      "median": 8.102500000000001,
+      "low": 7.724499999999999,
+      "high": 8.797
+     }
+    ],
+    "100000": [
+     {
+      "median": 16.080000000000002,
+      "low": 15.069000000000003,
+      "high": 17.076999999999998
+     },
+     {
+      "median": 16.073,
+      "low": 14.840999999999998,
+      "high": 16.772000000000002
+     }
+    ]
+   },
+   "steps": [
+    "Node Type: Aggregate Strategy: Hashed",
+    "Node Type: Seq Scan Filter: (c1 = 0)"
+   ],
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [
+    10000
+   ],
+   "found": true
+  },
+  {
+   "table": "more memory, fast disk",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.03899999999999999,
+      "most_ms": 0.09899999999999998,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.07100000000000001,
+      "most_ms": 0.1875,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.1835,
+      "most_ms": 0.5999999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.3645,
+      "most_ms": 1.0015,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.771,
+      "most_ms": 2.2115,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 1.9265000000000003,
+      "most_ms": 5.930000000000001,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 3.7235000000000005,
+      "most_ms": 14.623499999999998,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.10649999999999998,
+      "low": 0.08299999999999999,
+      "high": 0.12
+     },
+     {
+      "median": 0.09449999999999999,
+      "low": 0.08799999999999998,
+      "high": 0.102
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.22799999999999998,
+      "low": 0.2015,
+      "high": 0.2725
+     },
+     {
+      "median": 0.1795,
+      "low": 0.15600000000000003,
+      "high": 0.20750000000000002
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.5395000000000001,
+      "low": 0.437,
+      "high": 0.6315
+     },
+     {
+      "median": 0.5109999999999999,
+      "low": 0.4580000000000001,
+      "high": 0.5814999999999999
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.8825000000000002,
+      "low": 0.7284999999999999,
+      "high": 1.1669999999999998
+     },
+     {
+      "median": 1.0470000000000002,
+      "low": 0.8454999999999999,
+      "high": 1.286
+     }
+    ],
+    "20000": [
+     {
+      "median": 1.8915000000000002,
+      "low": 1.5829999999999997,
+      "high": 2.164
+     },
+     {
+      "median": 1.967,
+      "low": 1.7805,
+      "high": 2.1725000000000003
+     }
+    ],
+    "50000": [
+     {
+      "median": 6.390499999999999,
+      "low": 6.055999999999999,
+      "high": 6.644
+     },
+     {
+      "median": 5.4735000000000005,
+      "low": 5.1425,
+      "high": 5.677999999999999
+     }
+    ],
+    "100000": [
+     {
+      "median": 13.4345,
+      "low": 12.719999999999999,
+      "high": 13.950999999999999
+     },
+     {
+      "median": 12.877500000000003,
+      "low": 12.356500000000002,
+      "high": 14.181000000000001
+     }
+    ]
+   },
+   "steps": [
+    "Node Type: Aggregate Strategy: Hashed",
+    "Node Type: Bitmap Heap Scan",
+    "Node Type: Bitmap Index Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+   ],
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [
+    10000
+   ],
+   "found": true
+  },
+  {
+   "table": "statistics from before the load",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.03899999999999999,
+      "most_ms": 0.09899999999999998,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.07100000000000001,
+      "most_ms": 0.1875,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.1835,
+      "most_ms": 0.5999999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.3645,
+      "most_ms": 1.0015,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.771,
+      "most_ms": 2.2115,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 1.9265000000000003,
+      "most_ms": 5.930000000000001,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 3.7235000000000005,
+      "most_ms": 14.623499999999998,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.07200000000000001,
+      "low": 0.0665,
+      "high": 0.0825
+     },
+     {
+      "median": 0.06700000000000002,
+      "low": 0.05600000000000001,
+      "high": 0.08200000000000002
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.163,
+      "low": 0.152,
+      "high": 0.18
+     },
+     {
+      "median": 0.1535,
+      "low": 0.14100000000000001,
+      "high": 0.1625
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.39799999999999996,
+      "low": 0.37099999999999994,
+      "high": 0.43699999999999994
+     },
+     {
+      "median": 0.414,
+      "low": 0.39149999999999996,
+      "high": 0.43599999999999994
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.8375,
+      "low": 0.7750000000000001,
+      "high": 0.9494999999999999
+     },
+     {
+      "median": 0.8795000000000001,
+      "low": 0.827,
+      "high": 0.9474999999999999
+     }
+    ],
+    "20000": [
+     {
+      "median": 1.7345,
+      "low": 1.6465000000000003,
+      "high": 1.863
+     },
+     {
+      "median": 1.8160000000000003,
+      "low": 1.738,
+      "high": 1.9660000000000002
+     }
+    ],
+    "50000": [
+     {
+      "median": 5.672499999999999,
+      "low": 5.583,
+      "high": 5.765000000000001
+     },
+     {
+      "median": 6.037,
+      "low": 5.7365,
+      "high": 6.422
+     }
+    ],
+    "100000": [
+     {
+      "median": 12.5115,
+      "low": 12.3265,
+      "high": 12.932000000000002
+     },
+     {
+      "median": 12.493500000000001,
+      "low": 12.0825,
+      "high": 12.814
+     }
+    ]
+   },
+   "steps": [
+    "Node Type: Aggregate Strategy: Hashed",
+    "Node Type: Bitmap Heap Scan",
+    "Node Type: Bitmap Index Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+   ],
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "found": true
+  },
+  {
+   "table": "whole table in order",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.042499999999999996,
+      "most_ms": 0.10049999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.075,
+      "most_ms": 0.172,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.17099999999999999,
+      "most_ms": 0.47550000000000003,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.35949999999999993,
+      "most_ms": 1.0394999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.7119999999999999,
+      "most_ms": 1.9769999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 1.7675,
+      "most_ms": 5.249,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 3.6999999999999997,
+      "most_ms": 12.441500000000001,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.0865,
+      "low": 0.07450000000000001,
+      "high": 0.1015
+     },
+     {
+      "median": 0.095,
+      "low": 0.0855,
+      "high": 0.10200000000000001
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.16749999999999998,
+      "low": 0.15999999999999998,
+      "high": 0.173
+     },
+     {
+      "median": 0.1765,
+      "low": 0.14899999999999997,
+      "high": 0.19150000000000003
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.45749999999999996,
+      "low": 0.425,
+      "high": 0.489
+     },
+     {
+      "median": 0.464,
+      "low": 0.4245,
+      "high": 0.49200000000000005
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.9339999999999999,
+      "low": 0.8899999999999999,
+      "high": 1.007
+     },
+     {
+      "median": 0.9855,
+      "low": 0.9129999999999999,
+      "high": 1.0405
+     }
+    ],
+    "20000": [
+     {
+      "median": 1.8675000000000002,
+      "low": 1.8135,
+      "high": 1.964
+     },
+     {
+      "median": 2.0495,
+      "low": 1.8899999999999997,
+      "high": 2.1255
+     }
+    ],
+    "50000": [
+     {
+      "median": 5.2105,
+      "low": 5.020500000000001,
+      "high": 5.570499999999999
+     },
+     {
+      "median": 5.228,
+      "low": 5.080500000000001,
+      "high": 5.3295
+     }
+    ],
+    "100000": [
+     {
+      "median": 10.722000000000001,
+      "low": 10.384,
+      "high": 10.9575
+     },
+     {
+      "median": 10.359,
+      "low": 10.1745,
+      "high": 10.5945
+     }
+    ]
+   },
+   "steps": [
+    "Node Type: Aggregate Strategy: Hashed",
+    "Node Type: Seq Scan"
+   ],
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [
+    10000
+   ],
+   "found": true
+  },
+  {
+   "table": "whole table, more memory",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.042499999999999996,
+      "most_ms": 0.10049999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.075,
+      "most_ms": 0.172,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.17099999999999999,
+      "most_ms": 0.47550000000000003,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.35949999999999993,
+      "most_ms": 1.0394999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.7119999999999999,
+      "most_ms": 1.9769999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 1.7675,
+      "most_ms": 5.249,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 3.6999999999999997,
+      "most_ms": 12.441500000000001,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.10350000000000001,
+      "low": 0.0895,
+      "high": 0.10800000000000001
+     },
+     {
+      "median": 0.08150000000000002,
+      "low": 0.07500000000000001,
+      "high": 0.095
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.17049999999999998,
+      "low": 0.16100000000000003,
+      "high": 0.176
+     },
+     {
+      "median": 0.1765,
+      "low": 0.16299999999999998,
+      "high": 0.184
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.4455,
+      "low": 0.42400000000000004,
+      "high": 0.4745
+     },
+     {
+      "median": 0.459,
+      "low": 0.43900000000000006,
+      "high": 0.483
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.9035,
+      "low": 0.867,
+      "high": 0.957
+     },
+     {
+      "median": 0.9660000000000001,
+      "low": 0.8855,
+      "high": 1.0335
+     }
+    ],
+    "20000": [
+     {
+      "median": 1.9615,
+      "low": 1.8920000000000001,
+      "high": 2.0235
+     },
+     {
+      "median": 1.869,
+      "low": 1.819,
+      "high": 1.9539999999999997
+     }
+    ],
+    "50000": [
+     {
+      "median": 4.871,
+      "low": 4.6295,
+      "high": 5.0520000000000005
+     },
+     {
+      "median": 4.83,
+      "low": 4.683,
+      "high": 5.035
+     }
+    ],
+    "100000": [
+     {
+      "median": 9.948,
+      "low": 9.575500000000002,
+      "high": 10.381999999999998
+     },
+     {
+      "median": 10.034500000000001,
+      "low": 9.790999999999999,
+      "high": 10.436499999999999
+     }
+    ]
+   },
+   "steps": [
+    "Node Type: Aggregate Strategy: Hashed",
+    "Node Type: Seq Scan"
+   ],
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [
+    10000
+   ],
+   "found": true
+  },
+  {
+   "table": "index holds the answer",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.042499999999999996,
+      "most_ms": 0.10049999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.075,
+      "most_ms": 0.172,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.17099999999999999,
+      "most_ms": 0.47550000000000003,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.35949999999999993,
+      "most_ms": 1.0394999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.7119999999999999,
+      "most_ms": 1.9769999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 1.7675,
+      "most_ms": 5.249,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 3.6999999999999997,
+      "most_ms": 12.441500000000001,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.049500000000000016,
+      "low": 0.039999999999999994,
+      "high": 0.05999999999999999
+     },
+     {
+      "median": 0.05449999999999999,
+      "low": 0.04799999999999999,
+      "high": 0.06499999999999999
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.08399999999999998,
+      "low": 0.07549999999999998,
+      "high": 0.08750000000000001
+     },
+     {
+      "median": 0.08899999999999998,
+      "low": 0.079,
+      "high": 0.0945
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.204,
+      "low": 0.19149999999999998,
+      "high": 0.21299999999999997
+     },
+     {
+      "median": 0.20749999999999996,
+      "low": 0.18449999999999997,
+      "high": 0.21899999999999997
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.43900000000000006,
+      "low": 0.40249999999999997,
+      "high": 0.46399999999999997
+     },
+     {
+      "median": 0.43600000000000005,
+      "low": 0.418,
+      "high": 0.4645000000000001
+     }
+    ],
+    "20000": [
+     {
+      "median": 0.8444999999999999,
+      "low": 0.8204999999999999,
+      "high": 0.8835
+     },
+     {
+      "median": 0.8200000000000001,
+      "low": 0.7925,
+      "high": 0.9105000000000001
+     }
+    ],
+    "50000": [
+     {
+      "median": 2.0805000000000002,
+      "low": 2.0095,
+      "high": 2.118
+     },
+     {
+      "median": 2.0775,
+      "low": 1.9634999999999998,
+      "high": 2.2119999999999997
+     }
+    ],
+    "100000": [
+     {
+      "median": 4.201,
+      "low": 4.090999999999999,
+      "high": 4.3965
+     },
+     {
+      "median": 4.123,
+      "low": 4.033499999999999,
+      "high": 4.339
+     }
+    ]
+   },
+   "steps": [
+    "Node Type: Unique",
+    "Node Type: Index Only Scan Index Name: example_c1_c2_idx"
+   ],
+   "wrong": [],
+   "gains": [
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "found": true
+  },
+  {
+   "table": "half of the rows deleted",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.042499999999999996,
+      "most_ms": 0.10049999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.075,
+      "most_ms": 0.172,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.17099999999999999,
+      "most_ms": 0.47550000000000003,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.35949999999999993,
+      "most_ms": 1.0394999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.7119999999999999,
+      "most_ms": 1.9769999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 1.7675,
+      "most_ms": 5.249,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 3.6999999999999997,
+      "most_ms": 12.441500000000001,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.1065,
+      "low": 0.0945,
+      "high": 0.12250000000000003
+     },
+     {
+      "median": 0.09,
+      "low": 0.07900000000000001,
+      "high": 0.0975
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.18000000000000002,
+      "low": 0.1695,
+      "high": 0.1915
+     },
+     {
+      "median": 0.192,
+      "low": 0.177,
+      "high": 0.202
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.456,
+      "low": 0.4375,
+      "high": 0.476
+     },
+     {
+      "median": 0.436,
+      "low": 0.42099999999999993,
+      "high": 0.473
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.885,
+      "low": 0.8360000000000001,
+      "high": 0.9179999999999999
+     },
+     {
+      "median": 0.886,
+      "low": 0.8354999999999999,
+      "high": 0.96
+     }
+    ],
+    "20000": [
+     {
+      "median": 1.7665000000000002,
+      "low": 1.693,
+      "high": 1.9045
+     },
+     {
+      "median": 1.8054999999999999,
+      "low": 1.742,
+      "high": 1.8775
+     }
+    ],
+    "50000": [
+     {
+      "median": 5.2165,
+      "low": 5.0435,
+      "high": 5.528499999999999
+     },
+     {
+      "median": 4.9225,
+      "low": 4.5735,
+      "high": 5.35
+     }
+    ],
+    "100000": [
+     {
+      "median": 10.8825,
+      "low": 10.6475,
+      "high": 11.215
+     },
+     {
+      "median": 10.5595,
+      "low": 10.247,
+      "high": 11.333
+     }
+    ]
+   },
+   "steps": [
+    "Node Type: Aggregate Strategy: Hashed",
+    "Node Type: Seq Scan"
+   ],
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "found": true
+  },
+  {
+   "table": "whole table, very wide",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.042499999999999996,
+      "most_ms": 0.10049999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.075,
+      "most_ms": 0.172,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.17099999999999999,
+      "most_ms": 0.47550000000000003,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.35949999999999993,
+      "most_ms": 1.0394999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.7119999999999999,
+      "most_ms": 1.9769999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 1.7675,
+      "most_ms": 5.249,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 3.6999999999999997,
+      "most_ms": 12.441500000000001,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.086,
+      "low": 0.08000000000000002,
+      "high": 0.0955
+     },
+     {
+      "median": 0.077,
+      "low": 0.0705,
+      "high": 0.08950000000000001
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.16049999999999998,
+      "low": 0.15199999999999997,
+      "high": 0.16899999999999998
+     },
+     {
+      "median": 0.16349999999999998,
+      "low": 0.16049999999999998,
+      "high": 0.174
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.4359999999999999,
+      "low": 0.409,
+      "high": 0.45249999999999996
+     },
+     {
+      "median": 0.45199999999999996,
+      "low": 0.4345,
+      "high": 0.4804999999999999
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.8579999999999999,
+      "low": 0.7485,
+      "high": 0.9495000000000001
+     },
+     {
+      "median": 0.907,
+      "low": 0.8675,
+      "high": 0.965
+     }
+    ],
+    "20000": [
+     {
+      "median": 1.7465000000000004,
+      "low": 1.1745,
+      "high": 2.2329999999999997
+     },
+     {
+      "median": 1.3875000000000002,
+      "low": 1.1014999999999997,
+      "high": 1.6429999999999998
+     }
+    ],
+    "50000": [
+     {
+      "median": 5.316500000000001,
+      "low": 4.997,
+      "high": 5.747499999999999
+     },
+     {
+      "median": 5.54,
+      "low": 5.031499999999999,
+      "high": 5.906999999999999
+     }
+    ],
+    "100000": [
+     {
+      "median": 11.689999999999998,
+      "low": 10.947500000000002,
+      "high": 12.127500000000001
+     },
+     {
+      "median": 11.295500000000002,
+      "low": 10.945500000000001,
+      "high": 11.788499999999999
+     }
+    ]
+   },
+   "steps": [
+    "Node Type: Aggregate Strategy: Hashed",
+    "Node Type: Seq Scan"
+   ],
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "found": true
+  },
+  {
+   "table": "never analyzed",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.042499999999999996,
+      "most_ms": 0.10049999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.075,
+      "most_ms": 0.172,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.17099999999999999,
+      "most_ms": 0.47550000000000003,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.35949999999999993,
+      "most_ms": 1.0394999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.7119999999999999,
+      "most_ms": 1.9769999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 1.7675,
+      "most_ms": 5.249,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 3.6999999999999997,
+      "most_ms": 12.441500000000001,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.087,
+      "low": 0.0845,
+      "high": 0.092
+     },
+     {
+      "median": 0.094,
+      "low": 0.089,
+      "high": 0.09999999999999999
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.174,
+      "low": 0.169,
+      "high": 0.189
+     },
+     {
+      "median": 0.186,
+      "low": 0.1795,
+      "high": 0.20249999999999999
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.45699999999999996,
+      "low": 0.448,
+      "high": 0.47800000000000004
+     },
+     {
+      "median": 0.47000000000000003,
+      "low": 0.461,
+      "high": 0.49200000000000005
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.9695,
+      "low": 0.9405000000000001,
+      "high": 1.0065
+     },
+     {
+      "median": 0.941,
+      "low": 0.9065,
+      "high": 0.958
+     }
+    ],
+    "20000": [
+     {
+      "median": 1.9475000000000002,
+      "low": 1.8850000000000002,
+      "high": 1.9975
+     },
+     {
+      "median": 1.9994999999999998,
+      "low": 1.9575,
+      "high": 2.0695
+     }
+    ],
+    "50000": [
+     {
+      "median": 4.566,
+      "low": 4.4864999999999995,
+      "high": 4.7875000000000005
+     },
+     {
+      "median": 4.682499999999999,
+      "low": 4.518000000000001,
+      "high": 4.776999999999999
+     }
+    ],
+    "100000": [
+     {
+      "median": 9.645,
+      "low": 9.4375,
+      "high": 9.7615
+     },
+     {
+      "median": 9.7925,
+      "low": 9.543000000000001,
+      "high": 10.0755
+     }
+    ]
+   },
+   "steps": [
+    "Node Type: Aggregate Strategy: Hashed",
+    "Node Type: Seq Scan"
+   ],
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [
+    10000
+   ],
+   "found": true
+  },
+  {
+   "table": "long key, differs at the end",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.061,
+      "most_ms": 0.1335,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.1175,
+      "most_ms": 0.24850000000000003,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.29499999999999993,
+      "most_ms": 0.6755,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.5725,
+      "most_ms": 1.3840000000000001,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 1.1219999999999999,
+      "most_ms": 2.7359999999999998,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 2.86,
+      "most_ms": 7.263999999999998,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 5.5680000000000005,
+      "most_ms": 18.333,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 20000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.0435,
+      "low": 0.03849999999999999,
+      "high": 0.05100000000000002
+     },
+     {
+      "median": 0.041999999999999996,
+      "low": 0.0315,
+      "high": 0.0475
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.092,
+      "low": 0.07550000000000001,
+      "high": 0.11249999999999999
+     },
+     {
+      "median": 0.08400000000000002,
+      "low": 0.07350000000000001,
+      "high": 0.0915
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.198,
+      "low": 0.14249999999999996,
+      "high": 0.23200000000000004
+     },
+     {
+      "median": 0.17249999999999993,
+      "low": 0.123,
+      "high": 0.196
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.2975000000000001,
+      "low": 0.2705000000000001,
+      "high": 0.388
+     },
+     {
+      "median": 0.33399999999999996,
+      "low": 0.27900000000000014,
+      "high": 0.355
+     }
+    ],
+    "20000": [
+     {
+      "median": 0.7684999999999997,
+      "low": 0.6459999999999997,
+      "high": 0.9675000000000002
+     },
+     {
+      "median": 0.569,
+      "low": 0.4790000000000001,
+      "high": 0.6265000000000001
+     }
+    ],
+    "50000": [
+     {
+      "median": 1.7335000000000003,
+      "low": 1.6820000000000004,
+      "high": 1.8235000000000001
+     },
+     {
+      "median": 1.6475,
+      "low": 1.565,
+      "high": 1.7644999999999995
+     }
+    ],
+    "100000": [
+     {
+      "median": 5.4505,
+      "low": 5.181,
+      "high": 5.5965
+     },
+     {
+      "median": 5.797999999999999,
+      "low": 5.585,
+      "high": 5.9925000000000015
+     }
+    ]
+   },
+   "steps": [
+    "Node Type: Unique",
+    "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+   ],
+   "wrong": [
+    20000
+   ],
+   "gains": [
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "found": true
+  },
+  {
+   "table": "long key, shuffled",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.061,
+      "most_ms": 0.1335,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.1175,
+      "most_ms": 0.24850000000000003,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.29499999999999993,
+      "most_ms": 0.6755,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.5725,
+      "most_ms": 1.3840000000000001,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 1.1219999999999999,
+      "most_ms": 2.7359999999999998,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 2.86,
+      "most_ms": 7.263999999999998,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 5.5680000000000005,
+      "most_ms": 18.333,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 20000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.03949999999999999,
+      "low": 0.003500000000000003,
+      "high": 0.06449999999999999
+     },
+     {
+      "median": 0.06949999999999999,
+      "low": 0.05199999999999999,
+      "high": 0.09499999999999999
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.0895,
+      "low": 0.07999999999999999,
+      "high": 0.11299999999999999
+     },
+     {
+      "median": 0.1,
+      "low": 0.07250000000000001,
+      "high": 0.11249999999999999
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.2839999999999999,
+      "low": 0.25349999999999995,
+      "high": 0.29250000000000004
+     },
+     {
+      "median": 0.2855,
+      "low": 0.257,
+      "high": 0.315
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.571,
+      "low": 0.5300000000000001,
+      "high": 0.6785000000000001
+     },
+     {
+      "median": 0.5259999999999998,
+      "low": 0.4565,
+      "high": 0.6219999999999999
+     }
+    ],
+    "20000": [
+     {
+      "median": 1.1365000000000003,
+      "low": 1.0265000000000002,
+      "high": 1.2205000000000001
+     },
+     {
+      "median": 1.1124999999999998,
+      "low": 0.9930000000000003,
+      "high": 1.1929999999999996
+     }
+    ],
+    "50000": [
+     {
+      "median": 2.5999999999999996,
+      "low": 2.4455000000000005,
+      "high": 2.7689999999999997
+     },
+     {
+      "median": 2.5519999999999996,
+      "low": 2.454999999999999,
+      "high": 2.698999999999999
+     }
+    ],
+    "100000": [
+     {
+      "median": 5.322500000000001,
+      "low": 5.045499999999999,
+      "high": 5.692499999999999
+     },
+     {
+      "median": 5.386499999999999,
+      "low": 5.188000000000001,
+      "high": 5.834
+     }
+    ]
+   },
+   "steps": [
+    "Node Type: Unique",
+    "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+   ],
+   "wrong": [],
+   "gains": [
+    50000,
+    100000
+   ],
+   "uncertain": [
+    20000
+   ],
+   "found": true
+  },
+  {
+   "table": "long key, random numbers",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.061,
+      "most_ms": 0.1335,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.1175,
+      "most_ms": 0.24850000000000003,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.29499999999999993,
+      "most_ms": 0.6755,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.5725,
+      "most_ms": 1.3840000000000001,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 1.1219999999999999,
+      "most_ms": 2.7359999999999998,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 2.86,
+      "most_ms": 7.263999999999998,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 5.5680000000000005,
+      "most_ms": 18.333,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 20000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.06699999999999999,
+      "low": 0.055999999999999994,
+      "high": 0.08349999999999999
+     },
+     {
+      "median": 0.058499999999999996,
+      "low": 0.044999999999999984,
+      "high": 0.07350000000000001
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.12899999999999995,
+      "low": 0.11750000000000002,
+      "high": 0.14700000000000002
+     },
+     {
+      "median": 0.123,
+      "low": 0.08600000000000002,
+      "high": 0.134
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.327,
+      "low": 0.27250000000000013,
+      "high": 0.3955000000000001
+     },
+     {
+      "median": 0.33549999999999985,
+      "low": 0.29200000000000004,
+      "high": 0.37600000000000006
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.6069999999999998,
+      "low": 0.5294999999999999,
+      "high": 0.6835000000000001
+     },
+     {
+      "median": 0.5724999999999998,
+      "low": 0.5385000000000001,
+      "high": 0.6724999999999999
+     }
+    ],
+    "20000": [
+     {
+      "median": 1.1399999999999997,
+      "low": 1.075,
+      "high": 1.2690000000000001
+     },
+     {
+      "median": 1.2465000000000002,
+      "low": 1.1655000000000002,
+      "high": 1.363
+     }
+    ],
+    "50000": [
+     {
+      "median": 3.0495,
+      "low": 2.867,
+      "high": 3.2355
+     },
+     {
+      "median": 2.9505,
+      "low": 2.8260000000000005,
+      "high": 3.1059999999999994
+     }
+    ],
+    "100000": [
+     {
+      "median": 6.053500000000001,
+      "low": 5.785,
+      "high": 6.2204999999999995
+     },
+     {
+      "median": 6.214500000000001,
+      "low": 5.873000000000001,
+      "high": 6.526999999999999
+     }
+    ]
+   },
+   "steps": [
+    "Node Type: Unique",
+    "Node Type: Index Only Scan Index Name: example_pkey Index Cond: (c1 = 0)"
+   ],
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [],
+   "found": true
+  },
+  {
+   "table": "key and index on the filter",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.03699999999999999,
+      "most_ms": 0.10550000000000004,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.0465,
+      "most_ms": 0.21199999999999997,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.10000000000000003,
+      "most_ms": 0.4734999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.18749999999999994,
+      "most_ms": 1.2025,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.3375,
+      "most_ms": 2.2449999999999997,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 0.8175000000000006,
+      "most_ms": 7.129999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 1.4845000000000006,
+      "most_ms": 15.1365,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 100000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.08150000000000002,
+      "low": 0.055499999999999994,
+      "high": 0.10900000000000003
+     },
+     {
+      "median": 0.0895,
+      "low": 0.06549999999999999,
+      "high": 0.10850000000000001
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.1445,
+      "low": 0.1215,
+      "high": 0.164
+     },
+     {
+      "median": 0.17099999999999999,
+      "low": 0.14800000000000002,
+      "high": 0.19
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.4179999999999999,
+      "low": 0.35050000000000003,
+      "high": 0.449
+     },
+     {
+      "median": 0.5495000000000001,
+      "low": 0.4085,
+      "high": 0.6519999999999999
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.8855,
+      "low": 0.7799999999999999,
+      "high": 1.062
+     },
+     {
+      "median": 0.9365,
+      "low": 0.812,
+      "high": 1.0644999999999998
+     }
+    ],
+    "20000": [
+     {
+      "median": 1.7895,
+      "low": 1.56,
+      "high": 2.069
+     },
+     {
+      "median": 1.9854999999999996,
+      "low": 1.7490000000000003,
+      "high": 2.2009999999999996
+     }
+    ],
+    "50000": [
+     {
+      "median": 5.320500000000001,
+      "low": 4.9585,
+      "high": 5.723000000000001
+     },
+     {
+      "median": 5.327999999999999,
+      "low": 4.99,
+      "high": 5.582000000000001
+     }
+    ],
+    "100000": [
+     {
+      "median": 12.774499999999998,
+      "low": 12.442,
+      "high": 13.286000000000001
+     },
+     {
+      "median": 13.184,
+      "low": 12.316500000000001,
+      "high": 13.495000000000001
+     }
+    ]
+   },
+   "steps": [
+    "Node Type: Aggregate Strategy: Hashed",
+    "Node Type: Bitmap Heap Scan",
+    "Node Type: Bitmap Index Scan Index Name: example_c2_idx Index Cond: (c2 = 0)"
+   ],
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [
+    10000
+   ],
+   "found": true
+  },
+  {
+   "table": "key read from an index alone",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.03699999999999999,
+      "most_ms": 0.10550000000000004,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.0465,
+      "most_ms": 0.21199999999999997,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.10000000000000003,
+      "most_ms": 0.4734999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.18749999999999994,
+      "most_ms": 1.2025,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.3375,
+      "most_ms": 2.2449999999999997,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 0.8175000000000006,
+      "most_ms": 7.129999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 1.4845000000000006,
+      "most_ms": 15.1365,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 100000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.04699999999999999,
+      "low": 0.030000000000000013,
+      "high": 0.056999999999999995
+     },
+     {
+      "median": -0.026499999999999996,
+      "low": -0.07899999999999999,
+      "high": 0.057499999999999996
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.05299999999999998,
+      "low": 0.038000000000000006,
+      "high": 0.07550000000000001
+     },
+     {
+      "median": 0.068,
+      "low": 0.0455,
+      "high": 0.0795
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.09599999999999997,
+      "low": 0.08500000000000002,
+      "high": 0.12350000000000003
+     },
+     {
+      "median": 0.11300000000000004,
+      "low": 0.095,
+      "high": 0.12600000000000003
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.19249999999999995,
+      "low": 0.15200000000000002,
+      "high": 0.21200000000000002
+     },
+     {
+      "median": 0.1775,
+      "low": 0.14899999999999997,
+      "high": 0.22000000000000003
+     }
+    ],
+    "20000": [
+     {
+      "median": 0.3514999999999999,
+      "low": 0.31199999999999994,
+      "high": 0.39549999999999985
+     },
+     {
+      "median": 0.3435,
+      "low": 0.2885,
+      "high": 0.387
+     }
+    ],
+    "50000": [
+     {
+      "median": 0.738,
+      "low": 0.6160000000000001,
+      "high": 0.8570000000000002
+     },
+     {
+      "median": 0.7899999999999998,
+      "low": 0.6630000000000003,
+      "high": 0.9125000000000001
+     }
+    ],
+    "100000": [
+     {
+      "median": 1.6855000000000007,
+      "low": 1.3615000000000004,
+      "high": 1.8019999999999996
+     },
+     {
+      "median": 1.6905000000000001,
+      "low": 1.4530000000000003,
+      "high": 1.8729999999999993
+     }
+    ]
+   },
+   "steps": [
+    "Node Type: Unique",
+    "Node Type: Index Only Scan Index Name: example_c2_c1_idx Index Cond: (c2 = 0)"
+   ],
+   "wrong": [],
+   "gains": [
+    100000
+   ],
+   "uncertain": [],
+   "found": true
+  },
+  {
+   "table": "key without a useful index",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.03699999999999999,
+      "most_ms": 0.10550000000000004,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.0465,
+      "most_ms": 0.21199999999999997,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.10000000000000003,
+      "most_ms": 0.4734999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.18749999999999994,
+      "most_ms": 1.2025,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.3375,
+      "most_ms": 2.2449999999999997,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 0.8175000000000006,
+      "most_ms": 7.129999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 1.4845000000000006,
+      "most_ms": 15.1365,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 100000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.09350000000000003,
+      "low": 0.07799999999999999,
+      "high": 0.10199999999999998
+     },
+     {
+      "median": 0.1195,
+      "low": 0.08900000000000002,
+      "high": 0.139
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.16100000000000003,
+      "low": 0.13,
+      "high": 0.191
+     },
+     {
+      "median": 0.1265,
+      "low": 0.09900000000000009,
+      "high": 0.16399999999999998
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.36149999999999993,
+      "low": 0.3045,
+      "high": 0.46950000000000003
+     },
+     {
+      "median": 0.45850000000000013,
+      "low": 0.40000000000000013,
+      "high": 0.53
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.9415,
+      "low": 0.7089999999999999,
+      "high": 1.1744999999999999
+     },
+     {
+      "median": 0.9020000000000001,
+      "low": 0.8575000000000002,
+      "high": 1.07
+     }
+    ],
+    "20000": [
+     {
+      "median": 1.6475,
+      "low": 1.541,
+      "high": 1.8415
+     },
+     {
+      "median": 1.8575,
+      "low": 1.5155000000000003,
+      "high": 2.0484999999999998
+     }
+    ],
+    "50000": [
+     {
+      "median": 5.116500000000001,
+      "low": 4.765000000000001,
+      "high": 5.292
+     },
+     {
+      "median": 5.472499999999999,
+      "low": 5.194499999999999,
+      "high": 5.717
+     }
+    ],
+    "100000": [
+     {
+      "median": 13.822,
+      "low": 13.1045,
+      "high": 14.300999999999998
+     },
+     {
+      "median": 13.743,
+      "low": 11.9365,
+      "high": 14.247
+     }
+    ]
+   },
+   "steps": [
+    "Node Type: Aggregate Strategy: Hashed",
+    "Node Type: Seq Scan Filter: (c2 = 0)"
+   ],
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [
+    10000
+   ],
+   "found": true
+  },
+  {
+   "table": "reversed, in order",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.05149999999999999,
+      "most_ms": 0.139,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.0795,
+      "most_ms": 0.259,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.201,
+      "most_ms": 0.7175,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.3920000000000001,
+      "most_ms": 1.4285,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.7450000000000001,
+      "most_ms": 2.7815000000000003,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 1.917,
+      "most_ms": 7.48,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 4.0685,
+      "most_ms": 18.1085,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.092,
+      "low": 0.089,
+      "high": 0.104
+     },
+     {
+      "median": 0.091,
+      "low": 0.08750000000000001,
+      "high": 0.1
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.16899999999999998,
+      "low": 0.1615,
+      "high": 0.1815
+     },
+     {
+      "median": 0.1685,
+      "low": 0.15250000000000002,
+      "high": 0.18
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.483,
+      "low": 0.4485,
+      "high": 0.48950000000000005
+     },
+     {
+      "median": 0.4745,
+      "low": 0.4315,
+      "high": 0.49450000000000005
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.9715,
+      "low": 0.9285,
+      "high": 0.999
+     },
+     {
+      "median": 0.9525,
+      "low": 0.8900000000000001,
+      "high": 1.017
+     }
+    ],
+    "20000": [
+     {
+      "median": 2.042,
+      "low": 1.9569999999999999,
+      "high": 2.1935000000000002
+     },
+     {
+      "median": 2.034,
+      "low": 1.9605,
+      "high": 2.14
+     }
+    ],
+    "50000": [
+     {
+      "median": 5.3735,
+      "low": 5.1985,
+      "high": 5.4955
+     },
+     {
+      "median": 5.127500000000001,
+      "low": 5.033,
+      "high": 5.371
+     }
+    ],
+    "100000": [
+     {
+      "median": 11.218,
+      "low": 10.618500000000001,
+      "high": 11.777000000000001
+     },
+     {
+      "median": 11.244499999999999,
+      "low": 10.678999999999998,
+      "high": 11.637
+     }
+    ]
+   },
+   "steps": [
+    "Node Type: Aggregate Strategy: Hashed",
+    "Node Type: Seq Scan"
+   ],
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [
+    10000
+   ],
+   "found": true
+  },
+  {
+   "table": "reversed, most rows alike",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.05149999999999999,
+      "most_ms": 0.139,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.0795,
+      "most_ms": 0.259,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.201,
+      "most_ms": 0.7175,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.3920000000000001,
+      "most_ms": 1.4285,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.7450000000000001,
+      "most_ms": 2.7815000000000003,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 1.917,
+      "most_ms": 7.48,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 4.0685,
+      "most_ms": 18.1085,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.0985,
+      "low": 0.08499999999999999,
+      "high": 0.1105
+     },
+     {
+      "median": 0.0915,
+      "low": 0.07849999999999999,
+      "high": 0.11149999999999999
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.172,
+      "low": 0.16399999999999998,
+      "high": 0.1845
+     },
+     {
+      "median": 0.169,
+      "low": 0.15849999999999997,
+      "high": 0.1785
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.476,
+      "low": 0.43799999999999994,
+      "high": 0.496
+     },
+     {
+      "median": 0.469,
+      "low": 0.4445,
+      "high": 0.4815
+     }
+    ],
+    "10000": [
+     {
+      "median": 0.962,
+      "low": 0.9319999999999999,
+      "high": 1.048
+     },
+     {
+      "median": 0.9670000000000001,
+      "low": 0.907,
+      "high": 1.0175
+     }
+    ],
+    "20000": [
+     {
+      "median": 1.9525,
+      "low": 1.8585,
+      "high": 1.9874999999999998
+     },
+     {
+      "median": 2.009,
+      "low": 1.8649999999999998,
+      "high": 2.106
+     }
+    ],
+    "50000": [
+     {
+      "median": 5.1405,
+      "low": 4.983499999999999,
+      "high": 5.453000000000001
+     },
+     {
+      "median": 5.183999999999999,
+      "low": 5.007,
+      "high": 5.461499999999999
+     }
+    ],
+    "100000": [
+     {
+      "median": 10.944500000000001,
+      "low": 10.4175,
+      "high": 11.065
+     },
+     {
+      "median": 10.7245,
+      "low": 10.450000000000003,
+      "high": 11.1875
+     }
+    ]
+   },
+   "steps": [
+    "Node Type: Aggregate Strategy: Hashed",
+    "Node Type: Seq Scan"
+   ],
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [
+    10000
+   ],
+   "found": true
+  },
+  {
+   "table": "status without an index",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.048,
+      "most_ms": 0.142,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.09250000000000003,
+      "most_ms": 0.2855,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.23550000000000004,
+      "most_ms": 0.7489999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.398,
+      "most_ms": 1.5499999999999998,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.8740000000000001,
+      "most_ms": 3.135,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 2.1904999999999997,
+      "most_ms": 8.536,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 4.424499999999999,
+      "most_ms": 20.2055,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.10949999999999999,
+      "low": 0.10299999999999998,
+      "high": 0.1275
+     },
+     {
+      "median": 0.11199999999999999,
+      "low": 0.08750000000000002,
+      "high": 0.125
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.22900000000000004,
+      "low": 0.175,
+      "high": 0.2665
+     },
+     {
+      "median": 0.22549999999999998,
+      "low": 0.201,
+      "high": 0.2495
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.51,
+      "low": 0.45999999999999985,
+      "high": 0.573
+     },
+     {
+      "median": 0.5785,
+      "low": 0.5280000000000001,
+      "high": 0.6864999999999999
+     }
+    ],
+    "10000": [
+     {
+      "median": 1.1620000000000001,
+      "low": 0.9909999999999999,
+      "high": 1.2299999999999998
+     },
+     {
+      "median": 1.2235,
+      "low": 1.0530000000000002,
+      "high": 1.4100000000000001
+     }
+    ],
+    "20000": [
+     {
+      "median": 2.5460000000000003,
+      "low": 2.3325,
+      "high": 2.8680000000000003
+     },
+     {
+      "median": 2.6214999999999997,
+      "low": 2.3200000000000003,
+      "high": 2.817
+     }
+    ],
+    "50000": [
+     {
+      "median": 6.629499999999999,
+      "low": 6.3975,
+      "high": 6.967
+     },
+     {
+      "median": 6.9845,
+      "low": 6.617999999999999,
+      "high": 7.194999999999999
+     }
+    ],
+    "100000": [
+     {
+      "median": 16.194,
+      "low": 15.665000000000003,
+      "high": 16.4315
+     },
+     {
+      "median": 16.375,
+      "low": 15.804999999999998,
+      "high": 16.76
+     }
+    ]
+   },
+   "steps": [
+    "Node Type: Aggregate Strategy: Hashed",
+    "Node Type: Seq Scan Filter: (c4 = 0)"
+   ],
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [
+    10000
+   ],
+   "found": true
+  },
+  {
+   "table": "status with an index",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.048,
+      "most_ms": 0.142,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.09250000000000003,
+      "most_ms": 0.2855,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.23550000000000004,
+      "most_ms": 0.7489999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.398,
+      "most_ms": 1.5499999999999998,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.8740000000000001,
+      "most_ms": 3.135,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 2.1904999999999997,
+      "most_ms": 8.536,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 4.424499999999999,
+      "most_ms": 20.2055,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.1235,
+      "low": 0.058499999999999996,
+      "high": 0.159
+     },
+     {
+      "median": 0.09,
+      "low": 0.06149999999999997,
+      "high": 0.14650000000000005
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.22900000000000004,
+      "low": 0.17300000000000004,
+      "high": 0.3625
+     },
+     {
+      "median": 0.28950000000000004,
+      "low": 0.21349999999999997,
+      "high": 0.341
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.6594999999999998,
+      "low": 0.48999999999999977,
+      "high": 1.1159999999999999
+     },
+     {
+      "median": 0.5469999999999999,
+      "low": 0.29700000000000015,
+      "high": 0.8679999999999999
+     }
+    ],
+    "10000": [
+     {
+      "median": 1.15,
+      "low": 0.9820000000000002,
+      "high": 1.3664999999999998
+     },
+     {
+      "median": 1.1545,
+      "low": 0.7835000000000001,
+      "high": 1.2795
+     }
+    ],
+    "20000": [
+     {
+      "median": 2.6635000000000004,
+      "low": 2.4114999999999998,
+      "high": 2.8260000000000005
+     },
+     {
+      "median": 2.8225,
+      "low": 2.3985,
+      "high": 3.0
+     }
+    ],
+    "50000": [
+     {
+      "median": 6.978000000000001,
+      "low": 6.6225,
+      "high": 7.4195
+     },
+     {
+      "median": 7.03,
+      "low": 6.639499999999999,
+      "high": 7.6765
+     }
+    ],
+    "100000": [
+     {
+      "median": 16.214,
+      "low": 16.024500000000003,
+      "high": 16.525
+     },
+     {
+      "median": 15.891000000000002,
+      "low": 15.764,
+      "high": 16.296
+     }
+    ]
+   },
+   "steps": [
+    "Node Type: Aggregate Strategy: Hashed",
+    "Node Type: Bitmap Heap Scan",
+    "Node Type: Bitmap Index Scan Index Name: example_c4_idx Index Cond: (c4 = 0)"
+   ],
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [
+    5000,
+    10000
+   ],
+   "found": true
+  },
+  {
+   "table": "half-empty pages",
+   "verdict": {
+    "kind": "SavesTime",
+    "sizes": [
+     {
+      "returned_rows": 1000,
+      "least_ms": 0.048,
+      "most_ms": 0.142,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 2000,
+      "least_ms": 0.09250000000000003,
+      "most_ms": 0.2855,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 5000,
+      "least_ms": 0.23550000000000004,
+      "most_ms": 0.7489999999999999,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 10000,
+      "least_ms": 0.398,
+      "most_ms": 1.5499999999999998,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 20000,
+      "least_ms": 0.8740000000000001,
+      "most_ms": 3.135,
+      "saves_time": false
+     },
+     {
+      "returned_rows": 50000,
+      "least_ms": 2.1904999999999997,
+      "most_ms": 8.536,
+      "saves_time": true
+     },
+     {
+      "returned_rows": 100000,
+      "least_ms": 4.424499999999999,
+      "most_ms": 20.2055,
+      "saves_time": true
+     }
+    ],
+    "from_rows": 50000
+   },
+   "actual": {
+    "1000": [
+     {
+      "median": 0.1185,
+      "low": 0.10749999999999998,
+      "high": 0.129
+     },
+     {
+      "median": 0.1145,
+      "low": 0.102,
+      "high": 0.1255
+     }
+    ],
+    "2000": [
+     {
+      "median": 0.224,
+      "low": 0.20450000000000004,
+      "high": 0.23800000000000002
+     },
+     {
+      "median": 0.21100000000000002,
+      "low": 0.196,
+      "high": 0.23199999999999998
+     }
+    ],
+    "5000": [
+     {
+      "median": 0.597,
+      "low": 0.5465000000000001,
+      "high": 0.6785000000000001
+     },
+     {
+      "median": 0.6795,
+      "low": 0.6000000000000001,
+      "high": 0.7324999999999999
+     }
+    ],
+    "10000": [
+     {
+      "median": 1.1755,
+      "low": 1.0210000000000001,
+      "high": 1.3275000000000001
+     },
+     {
+      "median": 1.0885,
+      "low": 0.937,
+      "high": 1.2349999999999999
+     }
+    ],
+    "20000": [
+     {
+      "median": 2.335,
+      "low": 2.1850000000000005,
+      "high": 2.5485
+     },
+     {
+      "median": 2.4405,
+      "low": 2.3564999999999996,
+      "high": 2.6334999999999997
+     }
+    ],
+    "50000": [
+     {
+      "median": 6.663999999999999,
+      "low": 6.419499999999999,
+      "high": 6.966499999999999
+     },
+     {
+      "median": 6.5760000000000005,
+      "low": 6.2315000000000005,
+      "high": 6.974499999999999
+     }
+    ],
+    "100000": [
+     {
+      "median": 15.003000000000002,
+      "low": 14.1005,
+      "high": 15.790500000000002
+     },
+     {
+      "median": 15.146,
+      "low": 14.514500000000002,
+      "high": 15.6825
+     }
+    ]
+   },
+   "steps": [
+    "Node Type: Aggregate Strategy: Hashed",
+    "Node Type: Seq Scan Filter: (c4 = 0)"
+   ],
+   "wrong": [],
+   "gains": [
+    20000,
+    50000,
+    100000
+   ],
+   "uncertain": [
+    10000
+   ],
+   "found": true
+  }
+ ]
+}

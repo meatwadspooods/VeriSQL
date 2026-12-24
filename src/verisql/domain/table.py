@@ -30,6 +30,10 @@ class PrimaryKeyFacts:
     can_be_postponed: bool
     uses_periods: bool
 
+    def __post_init__(self) -> None:
+        if len(set(self.columns)) != len(self.columns):
+            raise ValueError("A key cannot repeat a column.")
+
 
 @dataclass(frozen=True)
 class TableFacts:

@@ -21,9 +21,10 @@ from psycopg import Connection
 from psycopg.rows import TupleRow
 from sample_reports import sample_line_about_saving, sample_report
 
-from verisql.adapters.evidence_file import EvidenceFileError, load_evidence
+from verisql.adapters.evidence_file import load_evidence
 from verisql.adapters.lean_checker import LeanChecker
 from verisql.adapters.postgres_catalog import PostgresCatalog, connect
+from verisql.adapters.private_file import PrivateFileError
 from verisql.adapters.sql_reader import read_query
 from verisql.application.analyze_query import AnalyzeQuery
 from verisql.application.replay_evidence import ReplayEvidence
@@ -258,7 +259,7 @@ def test_edited_evidence_never_proves_another_change(evidence: Path) -> None:
         path.write_text(text)
         try:
             edited = load_evidence(path)
-        except EvidenceFileError:
+        except PrivateFileError:
             return False
         return not isinstance(replay.replay(edited), NotProven)
 
