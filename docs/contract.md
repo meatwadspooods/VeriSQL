@@ -56,7 +56,7 @@ The `holdings` table has the primary key `(account_id, asset_id)` and these two 
 | The query is supported, but it has no `DISTINCT` to remove | No safe rewrite found |
 | The query is supported, but part of the primary key is missing from the returned columns | No safe rewrite found |
 | The candidate is not exactly the original query with `DISTINCT` removed | Rejected |
-| The checker times out, crashes or gives an unreadable answer | Inconclusive |
+| The checker takes too long, crashes or gives an unreadable answer | Inconclusive |
 | The query, table or tools changed after the check | Stale |
 | PostgreSQL's results disagree with the proof | Quarantined: the rule is switched off until the cause is found |
 | The candidate is proven the same, but nobody has measured its speed | Proven the same, speed not measured |
@@ -93,6 +93,8 @@ Every column in the query or the primary key is a required (`NOT NULL`) `integer
 VeriSQL works only with PostgreSQL 19.0, because the evidence covers no other version. It connects with the same settings as `psql`, except that it replaces `PGOPTIONS`: its session can only read and has time limits. The session's `search_path` must be `pg_catalog` alone, so that a custom operator cannot replace the built-in `=`. Its `quote_all_identifiers` must be off, because PostgreSQL would otherwise put every name in quotes. Any other setup is an error, not a refusal, because the query is not the problem. The same goes for a lost connection or table details that cannot be read.
 
 VeriSQL reads the table's details at the start of a new transaction. PostgreSQL finds the tables and columns of a query by their newest names, even in an older transaction, so older details could describe the wrong column.
+
+It reads them again after the check, in another new transaction, and compares everything. A table that changed and then changed back in between is not noticed, and neither is a change after the second reading.
 
 **Nobody else may change the test database while VeriSQL works.** A snapshot does not freeze everything. PostgreSQL shows a new child table even to a transaction that started earlier. VeriSQL reads the table's details again afterwards, in another new transaction, and reports `Stale` if they differ, but that is only an extra check. It cannot notice a change that was undone in between.
 

@@ -2,7 +2,7 @@
 
 This folder proves that VeriSQL's first rule is safe: removing `DISTINCT` never changes the answer when the query returns the whole primary key. It also holds the checker, a small program that says whether one suggested change follows that rule.
 
-> **Experimental.** Nobody outside the project has reviewed this proof yet. The checker works on its own, but VeriSQL does not use it yet.
+> **Experimental.** Nobody outside the project has reviewed this proof yet. Do not rely on it alone.
 
 ## What is proven
 
@@ -28,7 +28,7 @@ The rule accepts a query only when all of these are true:
 | `rejected` | 3 | the certificate is written correctly, but the change is not allowed |
 | `unreadable` | 4 | the text is not exactly what Lean would write for a certificate |
 
-Anything else, such as exit status 1 after a crash, is not an answer.
+Anything else, such as exit status 1 after a crash, is not an answer. VeriSQL runs the checker for every suggestion and reports it as proven only after `accepted` with exit status 0.
 
 A second proof covers this check:
 

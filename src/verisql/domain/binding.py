@@ -45,6 +45,16 @@ class BoundQuery:
     columns: tuple[int, ...]
     filter: BoundColumnEquals | None
 
+    def to_query(self) -> Query:
+        """Replace the positions by the names they stand for."""
+        names = self.table.columns
+        condition = (
+            ColumnEquals(names[self.filter.column], self.filter.value) if self.filter else None
+        )
+        return Query(
+            self.repeats, tuple(names[place] for place in self.columns), self.table.name, condition
+        )
+
 
 def bind_query(query: Query, table: TableFacts) -> BoundQuery | Unsupported:
     if table.name != query.table:

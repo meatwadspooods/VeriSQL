@@ -1,11 +1,13 @@
-"""The rule that removes DISTINCT, and what it can answer.
+"""The rule that removes DISTINCT, and what can become of its suggestion.
 
-A candidate is only a suggestion. The rule is proven in lean/VeriSQL/DistinctRemoval.lean, but
-nothing here checks that this code follows it.
+A candidate is only a suggestion. The rule is proven in lean/VeriSQL/DistinctRemoval.lean, but this
+code is not, so the Lean checker checks every candidate.
 """
 
 from dataclasses import dataclass, replace
+from enum import Enum, auto
 
+from verisql.domain.binding import BoundQuery
 from verisql.domain.query import Query, Repeats
 
 
@@ -13,8 +15,6 @@ from verisql.domain.query import Query, Repeats
 class Candidate:
     original: Query
     suggested: Query
-    key: tuple[str, ...]
-    """The primary key, which makes repeated rows impossible."""
 
 
 @dataclass(frozen=True)
@@ -41,4 +41,23 @@ def propose_without_distinct(query: Query, key: tuple[str, ...]) -> Proposal:
     missing = tuple(name for name in key if name not in query.columns)
     if missing:
         return KeyNotReturned(query, missing)
-    return Candidate(query, replace(query, repeats=Repeats.KEEP), key)
+    return Candidate(query, replace(query, repeats=Repeats.KEEP))
+
+
+@dataclass(frozen=True)
+class CheckedPair:
+    """An original query and a candidate that the Lean checker has accepted.
+
+    Only adapters/lean_checker.py may create one. A test makes sure of that.
+    """
+
+    original: BoundQuery
+    candidate: BoundQuery
+
+
+class NotProven(Enum):
+    """Why a candidate did not become a checked pair."""
+
+    REJECTED = auto()  # the checker refused it, so VeriSQL made a mistake
+    INCONCLUSIVE = auto()  # the checker gave no clear answer
+    STALE = auto()  # the table changed during the check

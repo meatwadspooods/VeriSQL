@@ -1,8 +1,10 @@
 """Runs the installed command against a real PostgreSQL server."""
 
 import os
+import signal
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -10,7 +12,12 @@ from psycopg import Connection
 from psycopg.rows import TupleRow
 from sample_reports import sample_report
 
-from verisql.adapters.postgres_catalog import connect
+from verisql.adapters.lean_checker import LeanChecker
+from verisql.adapters.postgres_catalog import connect, read_current_table_facts
+from verisql.adapters.sql_reader import read_query
+from verisql.application.analyze_query import AnalyzeQuery
+from verisql.domain.binding import BoundQuery
+from verisql.domain.rewrite import CheckedPair, NotProven
 
 VERISQL = Path(sys.executable).with_name("verisql")
 
@@ -71,14 +78,87 @@ def test_prints_a_name_that_the_terminal_cannot_show(
     assert r"Where: gr\xf6\xdfe" in report_on(tmp_path, "SELECT id FROM demo.example")
 
 
-def report_on(folder: Path, text: str) -> str:
-    query = folder / "query.sql"
-    query.write_text(text)
-    finished = subprocess.run(
-        [VERISQL, "analyze", query], capture_output=True, text=True, timeout=30
+SAFE_QUERY = "SELECT DISTINCT account_id, asset_id FROM demo.holdings"
+
+
+@pytest.mark.usefixtures("server_settings")
+def test_q05_change_is_stale_when_the_key_is_dropped_during_the_check(
+    provisioner: Connection[TupleRow],
+) -> None:
+    def drop_key_after_check(
+        original: BoundQuery, candidate: BoundQuery
+    ) -> CheckedPair | NotProven:
+        answer = LeanChecker().check(original, candidate)
+        provisioner.execute("ALTER TABLE demo.holdings DROP CONSTRAINT holdings_pkey")
+        return answer
+
+    analysis = AnalyzeQuery(read_query, read_current_table_facts, drop_key_after_check)
+
+    assert analysis.analyze(SAFE_QUERY) is NotProven.STALE
+
+
+@pytest.mark.usefixtures("server_settings")
+def test_checker_that_is_not_ready_is_an_error_with_the_fix(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PATH", str(tmp_path))  # so Lake cannot be found
+
+    finished = run_analyze(tmp_path, SAFE_QUERY)
+
+    assert (finished.returncode, finished.stdout) == (1, "")
+    assert finished.stderr == (
+        "verisql: The Lean checker is not built, or its source changed. "
+        "Install elan if you have not, then run `make build`.\n"
     )
+
+
+@pytest.mark.usefixtures("server_settings")
+@pytest.mark.parametrize("stop", [signal.SIGINT, signal.SIGTERM, signal.SIGHUP])
+def test_stopping_the_command_also_stops_the_check(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stop: signal.Signals
+) -> None:
+    lake = tmp_path / "lake"  # stands in for a check that never ends
+    lake.write_text(f"""#!/bin/sh
+        echo $$ > {tmp_path}/new
+        /bin/mv {tmp_path}/new {tmp_path}/started
+        exec /bin/sleep 60
+    """)
+    lake.chmod(0o700)
+    monkeypatch.setenv("PATH", str(tmp_path))
+    (tmp_path / "query.sql").write_text(SAFE_QUERY)
+
+    with subprocess.Popen(
+        [VERISQL, "analyze", tmp_path / "query.sql"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    ) as command:
+        check = int(wait_for_text(tmp_path / "started"))
+        command.send_signal(stop)
+        output = command.communicate(timeout=30)
+
+    assert (command.returncode, *output) == (128 + stop, b"", b"")
+    with pytest.raises(ProcessLookupError):
+        os.kill(check, 0)
+
+
+def wait_for_text(path: Path) -> str:
+    deadline = time.monotonic() + 30
+    while not path.exists():
+        assert time.monotonic() < deadline, "The check did not start."
+        time.sleep(0.02)
+    return path.read_text()
+
+
+def report_on(folder: Path, text: str) -> str:
+    finished = run_analyze(folder, text)
     assert (finished.returncode, finished.stderr) == (0, "")
     return finished.stdout
+
+
+def run_analyze(folder: Path, text: str) -> subprocess.CompletedProcess[str]:
+    query = folder / "query.sql"
+    query.write_text(text)
+    return subprocess.run([VERISQL, "analyze", query], capture_output=True, text=True, timeout=60)
 
 
 @pytest.mark.usefixtures("server_settings")

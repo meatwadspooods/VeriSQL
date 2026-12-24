@@ -1,11 +1,14 @@
 """Checks the command where it needs no database."""
 
+import signal
 from pathlib import Path
 
 import pytest
 
-from verisql.cli.main import main
+from verisql.cli.main import exit_status, main
 from verisql.domain.query import LONGEST_TEXT
+from verisql.domain.refusal import Reason, Unsupported
+from verisql.domain.rewrite import NotProven
 
 PRIVATE = "secret_host_name"
 
@@ -108,3 +111,22 @@ def test_wrong_command_does_not_repeat_what_was_typed(
 
     assert stopped.value.code == 2
     assert PRIVATE not in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("analysis", NotProven)
+def test_exit_status_warns_when_a_suggestion_was_not_proven(analysis: NotProven) -> None:
+    assert exit_status(analysis) == 1
+
+
+def test_refusal_has_the_exit_status_of_a_success() -> None:
+    assert exit_status(Unsupported(Reason.TABLE_NOT_FOUND, "demo.missing")) == 0
+
+
+def test_leaves_the_signal_handlers_as_they_were(tmp_path: Path) -> None:
+    before = signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    try:
+        main(["analyze", str(tmp_path / "missing.sql")])
+
+        assert signal.getsignal(signal.SIGTERM) is signal.SIG_IGN
+    finally:
+        signal.signal(signal.SIGTERM, before)

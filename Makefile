@@ -1,11 +1,14 @@
 PYTHON := .venv/bin/python
 
-.PHONY: bootstrap check lint test
+.PHONY: bootstrap build check lint test
 
 bootstrap:
 	python3.15 -m venv .venv
 	$(PYTHON) -m pip install --requirement requirements.txt
 	$(PYTHON) -m pip install --no-deps --editable .
+
+build:
+	cd lean && lake build
 
 check: lint test
 
@@ -15,5 +18,5 @@ lint:
 	$(PYTHON) -m ruff check .
 	$(PYTHON) -m mypy
 
-test:
+test: build
 	$(PYTHON) tests/disposable_server.py

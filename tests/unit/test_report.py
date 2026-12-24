@@ -5,13 +5,18 @@ from sample_reports import sample_report
 
 from verisql.application.analyze_query import Analysis
 from verisql.cli.report import describe
+from verisql.domain.binding import BoundColumnEquals, BoundQuery, BoundTable
 from verisql.domain.query import ColumnEquals, Query, Repeats, TableName
 from verisql.domain.refusal import Reason, Unsupported
-from verisql.domain.rewrite import Candidate, KeyNotReturned, NoDistinct
+from verisql.domain.rewrite import CheckedPair, KeyNotReturned, NoDistinct, NotProven
 
 HOLDINGS = TableName("demo", "holdings")
 ACCOUNT_7 = ColumnEquals("account_id", 7)
-WHOLE_ROW = ("account_id", "asset_id", "units")
+
+
+def holdings_of_account_7(repeats: Repeats) -> BoundQuery:
+    table = BoundTable(HOLDINGS, ("account_id", "asset_id", "units"), primary_key=(0, 1))
+    return BoundQuery(table, repeats, columns=(0, 1, 2), filter=BoundColumnEquals(0, 7))
 
 
 @pytest.mark.parametrize(
@@ -25,12 +30,11 @@ WHOLE_ROW = ("account_id", "asset_id", "units")
         (3, Unsupported(Reason.NOT_IN_SUPPORTED_FORM, 14)),
         (
             4,
-            Candidate(
-                Query(Repeats.REMOVE, WHOLE_ROW, HOLDINGS, ACCOUNT_7),
-                Query(Repeats.KEEP, WHOLE_ROW, HOLDINGS, ACCOUNT_7),
-                key=("account_id", "asset_id"),
-            ),
+            CheckedPair(holdings_of_account_7(Repeats.REMOVE), holdings_of_account_7(Repeats.KEEP)),
         ),
+        (5, NotProven.STALE),
+        (6, NotProven.INCONCLUSIVE),
+        (7, NotProven.REJECTED),
     ],
 )
 def test_report_matches_its_sample(number: int, analysis: Analysis) -> None:

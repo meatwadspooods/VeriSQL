@@ -30,7 +30,6 @@ def test_proposes_the_same_query_without_distinct(
     assert propose_without_distinct(query, KEY) == Candidate(
         original=query,
         suggested=Query(Repeats.KEEP, columns, HOLDINGS, condition),
-        key=KEY,
     )
 
 

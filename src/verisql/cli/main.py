@@ -1,19 +1,26 @@
 """The `verisql` command."""
 
 import argparse
+import signal
 import sys
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from pathlib import Path
+from types import FrameType
 from typing import NoReturn
 
+from verisql.adapters.lean_checker import CheckerError, LeanChecker
 from verisql.adapters.postgres_catalog import CatalogError, read_current_table_facts
 from verisql.adapters.sql_reader import read_query
-from verisql.application.analyze_query import AnalyzeQuery
+from verisql.application.analyze_query import Analysis, AnalyzeQuery
 from verisql.cli.report import describe
 from verisql.domain.query import LONGEST_TEXT
+from verisql.domain.rewrite import NotProven
 
 FINISHED = 0  # a refusal is a result too
-COULD_NOT_FINISH = 1  # argparse uses 2 for a wrong command
+NOT_FINISHED = 1  # argparse uses 2 for a wrong command
+
+STOP_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 
 
 class QueryFileError(Exception):
@@ -29,15 +36,36 @@ class PrivateArgumentParser(argparse.ArgumentParser):
 
 def main(arguments: Sequence[str] | None = None) -> int:
     options = parse_options(arguments)
-    analysis = AnalyzeQuery(read_query, read_current_table_facts)
+    query = AnalyzeQuery(read_query, read_current_table_facts, LeanChecker().check)
     try:
-        report = describe(analysis.analyze(read_query_file(options.query_file)))
-    except (QueryFileError, CatalogError) as error:
+        with stopping_cleanly():
+            analysis = query.analyze(read_query_file(options.query_file))
+    except (QueryFileError, CatalogError, CheckerError) as error:
         # The cause is left out, because it can hold names, SQL or connection details.
         print(f"verisql: {error}", file=sys.stderr)
-        return COULD_NOT_FINISH
-    print_report(report)
-    return FINISHED
+        return NOT_FINISHED
+    print_report(describe(analysis))
+    return exit_status(analysis)
+
+
+def exit_status(analysis: Analysis) -> int:
+    """Warn scripts when VeriSQL had a suggestion but could not prove it."""
+    return NOT_FINISHED if isinstance(analysis, NotProven) else FINISHED
+
+
+@contextmanager
+def stopping_cleanly() -> Iterator[None]:
+    """End through an exception when stopped, so that connections and the checker are closed."""
+    handlers = {number: signal.signal(number, exit_on_signal) for number in STOP_SIGNALS}
+    try:
+        yield
+    finally:
+        for number, handler in handlers.items():
+            signal.signal(number, handler)
+
+
+def exit_on_signal(number: int, _frame: FrameType | None) -> NoReturn:
+    sys.exit(128 + number)
 
 
 def print_report(report: str) -> None:

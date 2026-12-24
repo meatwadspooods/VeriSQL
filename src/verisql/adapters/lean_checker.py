@@ -1,0 +1,105 @@
+"""Asks the Lean checker whether a suggested change is safe.
+
+Only this file creates a `CheckedPair`, and only for the checker's exact answer. Anything unexpected
+is inconclusive. The checker and its proof are in lean/VeriSQL/Certificate.lean.
+"""
+
+import json
+import os
+import signal
+import subprocess
+from contextlib import suppress
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+from verisql.domain.binding import BoundQuery
+from verisql.domain.rewrite import CheckedPair, NotProven
+
+LEAN_PROJECT = Path(__file__).parents[3] / "lean"  # VeriSQL runs from a copy of its repository
+PROGRAM = "verisql-check"
+
+# What the program prints, with its exit status. Lean exits with 1 when it crashes.
+ACCEPTED = (0, b"accepted\n")
+REJECTED = (3, b"rejected\n")
+
+NOT_READY = (
+    "The Lean checker is not built, or its source changed. "
+    "Install elan if you have not, then run `make build`."
+)
+
+
+class CheckerError(Exception):
+    """The checker cannot be used. This is a problem with the setup, not the query."""
+
+
+@dataclass(frozen=True)
+class LeanChecker:
+    project: Path = LEAN_PROJECT
+    time_limit: float = 30
+    """Seconds, for each program that this starts."""
+
+    def check(self, original: BoundQuery, candidate: BoundQuery) -> CheckedPair | NotProven:
+        self.require_current_program()
+        return self.ask(original, candidate)
+
+    def require_current_program(self) -> None:
+        """Let Lake, Lean's build tool, confirm that the program was built from today's source."""
+        try:
+            lake = subprocess.Popen(
+                ["lake", "build", "--no-build", PROGRAM],
+                cwd=self.project,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                process_group=0,
+            )
+            status, _ = finish(lake, b"", self.time_limit)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            raise CheckerError(NOT_READY) from error
+        if status != 0:
+            raise CheckerError(NOT_READY)
+
+    def ask(self, original: BoundQuery, candidate: BoundQuery) -> CheckedPair | NotProven:
+        certificate = write_certificate(original, candidate).encode()
+        try:
+            checker = subprocess.Popen(
+                [self.project / ".lake" / "build" / "bin" / PROGRAM],
+                env={},  # it needs nothing from the user's environment, which can hold passwords
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                process_group=0,
+            )
+            answer = finish(checker, certificate, self.time_limit)
+        except OSError, subprocess.TimeoutExpired:
+            return NotProven.INCONCLUSIVE
+        if answer == ACCEPTED:
+            return CheckedPair(original, candidate)
+        return NotProven.REJECTED if answer == REJECTED else NotProven.INCONCLUSIVE
+
+
+def write_certificate(original: BoundQuery, candidate: BoundQuery) -> str:
+    """Write the exact text that Lean expects. The field names are those of the records."""
+    return json.dumps(
+        {"original": asdict(original), "candidate": asdict(candidate)},
+        default=lambda repeats: repeats.value,
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+
+
+def finish(process: subprocess.Popen[bytes], sent: bytes, seconds: float) -> tuple[int, bytes]:
+    """Return the exit status and output. Never leave the process or its children running."""
+    with process:
+        try:
+            output, _ = process.communicate(sent, timeout=seconds)
+        except BaseException:  # also when the user stops VeriSQL
+            stop_group(process)
+            raise
+    return process.returncode, output
+
+
+def stop_group(process: subprocess.Popen[bytes]) -> None:
+    # The process leads its own group. macOS answers "not permitted" if all of it just ended.
+    with suppress(ProcessLookupError, PermissionError):
+        os.killpg(process.pid, signal.SIGKILL)

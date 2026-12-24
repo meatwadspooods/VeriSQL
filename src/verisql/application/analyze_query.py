@@ -1,33 +1,63 @@
-"""Joins the steps of an analysis: read the query, read its table, match them, apply the rule."""
+"""Joins the steps of an analysis: read the query and its table, apply the rule, check it."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from verisql.domain.binding import bind_query
+from verisql.domain.binding import BoundQuery, bind_query
 from verisql.domain.query import Query, TableName
 from verisql.domain.refusal import Unsupported
-from verisql.domain.rewrite import Proposal, propose_without_distinct
+from verisql.domain.rewrite import (
+    Candidate,
+    CheckedPair,
+    KeyNotReturned,
+    NoDistinct,
+    NotProven,
+    Proposal,
+    propose_without_distinct,
+)
 from verisql.domain.table import TableFacts
 
 type ReadQuery = Callable[[str], Query | Unsupported]
 type ReadTable = Callable[[TableName], TableFacts | Unsupported]
-type Analysis = Unsupported | Proposal
+type CheckChange = Callable[[BoundQuery, BoundQuery], CheckedPair | NotProven]
+type Analysis = Unsupported | NoDistinct | KeyNotReturned | CheckedPair | NotProven
 
 
 @dataclass(frozen=True)
 class AnalyzeQuery:
     read_query: ReadQuery
     read_table: ReadTable
+    """Reads the table as it is at that moment, each time it is called."""
+    check_change: CheckChange
 
     def analyze(self, text: str) -> Analysis:
         query = self.read_query(text)
         if isinstance(query, Unsupported):
             return query  # so refused text never reaches PostgreSQL
         table = self.read_table(query.table)
-        return table if isinstance(table, Unsupported) else apply_rule(query, table)
+        if isinstance(table, Unsupported):
+            return table
+        proposal = apply_rule(query, table)
+        return self.verify(proposal, table) if isinstance(proposal, Candidate) else proposal
+
+    def verify(self, change: Candidate, table: TableFacts) -> CheckedPair | NotProven:
+        original = self.read_again(change.original, table)
+        candidate = self.read_again(change.suggested, table)
+        if isinstance(original, Unsupported) or isinstance(candidate, Unsupported):
+            return NotProven.REJECTED
+        result = self.check_change(original, candidate)
+        # The proof is about the table as it was read, and it may have changed since.
+        if isinstance(result, CheckedPair) and self.read_table(table.name) != table:
+            return NotProven.STALE
+        return result
+
+    def read_again(self, query: Query, table: TableFacts) -> BoundQuery | Unsupported:
+        """Start from the SQL that people will see, so the check also covers how it is written."""
+        read = self.read_query(query.to_sql())
+        return read if isinstance(read, Unsupported) else bind_query(read, table)
 
 
-def apply_rule(query: Query, table: TableFacts) -> Analysis:
+def apply_rule(query: Query, table: TableFacts) -> Proposal | Unsupported:
     bound = bind_query(query, table)
     if isinstance(bound, Unsupported):
         return bound
