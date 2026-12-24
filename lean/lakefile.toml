@@ -1,6 +1,6 @@
 name = "VeriSQL"
 version = "0.1.0"
-defaultTargets = ["VeriSQL"]
+defaultTargets = ["VeriSQL", "verisql-check"]
 
 # Lean only warns about an unfinished proof (`sorry`). Here it fails the build.
 [leanOptions]
@@ -10,3 +10,9 @@ warningAsError = true
 [[lean_lib]]
 name = "VeriSQL"
 globs = ["VeriSQL.*"]
+
+# The program that checks one suggested change. Its answer comes from `check` in
+# `VeriSQL/Certificate.lean`.
+[[lean_exe]]
+name = "verisql-check"
+root = "Main"
